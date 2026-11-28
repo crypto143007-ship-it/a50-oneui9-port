@@ -101,3 +101,31 @@
   - A51 SM-A515F A515FXXU8HWI1 (Android 13, stock): camera provider 4.0 service + libs, camera.device impls, AOSP camera interfaces, unihal apex
 - Check: every vendor camera file still identical to Fresh's is also identical to a stock Samsung file (16/16, md5).
 - Tested: photo, front, 0.5x, video.
+
+## v2.0 — vendor rebuilt from official firmware
+
+### Provenance (tools/vprove2.sh)
+- Every vendor file hashed against official firmware: A505G CWI1, A505F CWA1 (+system), M215F CXJ1, M315F, A515F HWI1, A507FN, S741B AZI3, S948B.
+- Result: stock(clean)=99, third-party ROM=0, other=12 (own configs / edits).
+- Files with no official equivalent were dropped: 4 S26 FE trustlets (HDCP, SKPM, BIOSUB, SEC_FR — can't load on the A50 TEE), 3 midas AI models, 2 libsehbluetooth_audio_session libs.
+
+### Modem — official Galaxy M21 (SM-M215F, M215FXXU3CXJ1, Android 12)
+- First attempt: A505F (Android 11) RIL -> rild crashed: `cannot locate symbol "RIL_ConvertToUTF8"` (needs the matching libril_sem).
+- Full M21 RIL family synced (17 libs incl. libril_sem, librilutils, radio@1.x / samsung radio@2.x interface libs).
+- `RIL init timeout` / "Init process for SecRilProxy is stucked" until the M21 startup files were used: init.vendor.rilchip.rc (ril-daemon + ril-daemon1 -c 2) and init.vendor.rilcommon.rc + secril_config_svc (sim_config / network_config).
+- Radio manifest rebuilt from M21's HAL declarations; framework reports "HAL version of RADIO: 1.4".
+
+### SIM manager
+- Decompiled TelephonyUI: SUPPORT_ESIM_DEVICE = !CscFeature_RIL_SupportForceEsimDeactivate && hasSystemFeature("android.hardware.telephony.euicc"); isPhysicalSecondSlotSupported() is only true on non-eSIM devices (or tsds + Samsung slot API).
+- Removed the euicc / euicc.mep `<feature>` lines (kept the privapp permissions).
+- Not the cause (tested): empty/removed SEC_FLOATING_FEATURE_COMMON_CONFIG_EMBEDDED_SIM_SLOTSWITCH, disabling eSIM apps, ril.removableEsim props.
+
+### Bluetooth
+- A505G service/impl + S741B @1.0.so -> BT crash. Consistent A505F set (vendor service/impl + system @1.0.so) works; Android 17 system has no @1.0.so of its own.
+
+### Play Store / Chrome — build fingerprint
+- Live props were ro.build.type=eng, tags=test-keys, version.release=99.87.36 (boot ramdisk placeholders), overriding /system/build.prop.
+- config/v2.0/ur_firstboot_fpfix.sh: post-fs-data resetprop to the S741B user/release-keys values. Play sign-in and Chrome updates work. Play Protect still "not certified" (unlocked bootloader).
+
+### Installer
+- ADB-sideload installs lost /tmp/ur_choices -> firstboot saw no choices and fell back to APatch. Save step now mounts by block name, syncs and prints the result.

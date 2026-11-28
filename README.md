@@ -1,8 +1,11 @@
 # Galaxy A50 — One UI 9 / Android 17 port (S26 FE system)
 
 Port of the Samsung Galaxy S26 FE system (SM-S741B, Android 17 / One UI 9.0, build `S741BXXS2AZI3`)
-to the Galaxy A50 (Exynos 9610, Mali-G72), running on an Android 13 A50 vendor (VNDK 33)
-and the 4.14 **Ultimate Kernel A50**.
+to the Galaxy A50 (Exynos 9610, Mali-G72), running on the 4.14 **Ultimate Kernel A50**.
+
+**v2.0:** the vendor is rebuilt entirely from **official Samsung firmware** — Galaxy A50
+(A505F/A505G), Galaxy M21 (M215F, modem) and Galaxy S26 FE (S741B), plus A51 camera framework —
+and hash-verified file by file (`tools/vprove2.sh`). No files from other custom ROMs.
 
 > This repo is the **port kit**: kernel patch, patch tools, configs and notes.
 > It contains **no Samsung firmware or proprietary binaries** — bring your own S26 FE system and A50 vendor.
@@ -15,16 +18,16 @@ and the 4.14 **Ultimate Kernel A50**.
 | Wi-Fi, networking, DNS, BPF | needs kernel LPM-trie backport + tethering APEX patches |
 | Bluetooth (on / scan / pair) | `libbluetooth_jni.so` VaultKeeper loop skipped |
 | Audio | 32-bit support restored for the A50 32-bit audio HAL |
-| Calls / SIM, SD card, USB OTG | sdfat `time_offset` mount option accepted in kernel |
+| Calls / SIM, SD card, USB OTG | v2.0: official M21 RIL (dual SIM), SIM manager shows both physical slots; sdfat `time_offset` accepted in kernel |
 | Camera | Samsung Camera app: own A50 M12 port (see camera/). Vendor camera stack: stock Samsung firmware only (A50 HAL/core/sensor files + A51 Android 13 framework), hash-verified |
 | GPU | SkiaGL, Mali-G72 GLES 3.2 |
-| Root | APatch |
-| Chrome, Play Store (+ self-update), Play Services | GMS in /system, **product partition empty** |
+| Root | Chosen at install: SukiSU-Ultra, KernelSU or APatch |
+| Chrome, Play Store (+ self-update), Play Services | GMS in /system, **product partition empty**; v2.0 fingerprint fix (Play sign-in, Chrome updates) |
 
 | Not working / untested | |
 |---|---|
 | Smart View | connects to TV, but black screen: 64-bit WFD vs 32-bit A50 OMX encoder (see below) |
-| Mobile data | untested |
+| Mobile data, VoLTE / Wi-Fi calling | untested on v2.0 (modem registers on the network) |
 
 ## Partition layout
 
@@ -32,7 +35,7 @@ and the 4.14 **Ultimate Kernel A50**.
 |---|---|
 | boot | Ultimate Kernel A50 (`./build_ultimate.sh`), patched with APatch |
 | system | S26 FE system, modified (EROFS, lz4hc) |
-| vendor | A50 Android 13 vendor + fixes (EROFS) |
+| vendor | rebuilt from official Samsung firmware (A50 / M21 / S26 FE / A51), EROFS |
 | product | **empty** 4 KB EROFS (old product contents break zygote / duplicate GMS) |
 
 ## Kernel (4.14) changes — `kernel/mint14_all_changes.patch`
@@ -91,6 +94,37 @@ and the 4.14 **Ultimate Kernel A50**.
 - audio HAL, camera provider, OMX rc files re-enabled; audio HAL entries restored in vintf manifest
 - Camera stack rebuilt from stock Samsung firmware: A50 (A505G) HAL, libexynoscamera3, libFacePreProcessing, sensor setfiles + fimc firmware; A51 (A515FXXU8HWI1) Android 13 camera framework, provider and unihal apex (fixes empty JPEG / Exif 0x0 thumb)
 
+## v2.0 changes
+
+**Vendor provenance** — every vendor file traced by MD5 to official firmware (`tools/vprove2.sh`):
+`stock(clean)=99, third-party=0`. The remaining files are the ROM's own configs/edits.
+
+**Modem (official Galaxy M21 SM-M215F, Android 12)** — Exynos 9610 / 9611 share the modem family.
+- `rild`, `libsec-ril`, `libsecril-client`, `libril_sem`, `librilutils` and the radio HIDL interface libs from M21
+- Radio manifest rebuilt from M21's own HAL declarations (`IRadio@1.4`, `radio.config@1.1`, `ISehRadio@2.2`)
+- RIL startup from M21: `init.vendor.rilchip.rc` (two rild instances, one per SIM) and `init.vendor.rilcommon.rc` + M21 `secril_config_svc`
+- The Android 17 framework accepts `IRadio@1.4` — @1.6 is not required.
+
+**Bluetooth** — consistent A505F stack: `android.hardware.bluetooth@1.0-service`, `-impl` (vendor) and
+`android.hardware.bluetooth@1.0.so` (from A505F system). Mixing versions crashes the BT HAL.
+
+**TEE / sensors** — trustlets and `libsensorndkbridge` from A505G; 4 S26 FE-only trustlets dropped
+(they can't load on the A50 TEE).
+
+**SIM manager (system)** — the S26 FE declares `android.hardware.telephony.euicc(.mep)`; with it,
+Samsung's SIM manager uses its 1-physical-SIM + eSIM layout and never draws physical slot 2.
+The `<feature>` lines were removed from `privapp-permissions-com.samsung.euicc*.xml`
+(the A50 has no eSIM). Vendor build.prop additions: `config/v2.0/vendor_build.prop.additions`.
+
+**Build fingerprint** — the boot ramdisk set `ro.build.*` to eng/test-keys placeholders
+(Android "99.87.36"), so Play sign-in failed and Chrome broke after updates.
+Fixed with a post-fs-data resetprop installed by firstboot: `config/v2.0/ur_firstboot_fpfix.sh`.
+
+**Installer** — install choices are now saved with explicit mounts + `sync` and the result is shown
+("Install options saved (cache: ok, data: ok)"); before, ADB-sideload installs lost them (APatch only).
+
+**Boot logo** — `up_param` `logo.jpg` / `svb_orange.jpg` replaced (1080x2340 baseline JPEG).
+
 ## Smart View — where it stops
 1. Nearby Service missing → restore AllshareMediaShare ✔
 2. HDCP trustlet refused by TEE (unlocked bootloader) → `wlan.wfd.hdcp=disable` ✔
@@ -105,6 +139,10 @@ See `build.sh`. EROFS images via SuperR's `mkfs.erofs` with fs_config / file_con
 New files need fs_config + file_contexts entries (`tools/addcfg.py <subdir>`); blank lines break mkfs.
 
 ## Tools
+- `tools/vprove2.sh` — classify vendor files: stock / third-party ROM / neither (MD5)
+- `tools/modemswap.sh` — save / flip the vendor modem file set for A/B tests
+- `tools/simcap.sh` — capture props + SIM manager log and diff two setups
+- `tools/mcheck.sh` — extract a firmware's vendor and match modem files
 - `tools/fixres.py` — set string resources in framework-res.apk (keeps signing block)
 - `tools/addcfg.py` — add fs_config / file_contexts entries for new paths
 - `tools/why.sh` — summarize a boot log (zygote / system_server / native crashes)
@@ -116,6 +154,8 @@ New files need fs_config + file_contexts entries (`tools/addcfg.py <subdir>`); b
 - Keep a known-good image set before every experiment.
 
 ## Changelog
+- v2.0: vendor rebuilt from official Samsung firmware (M21 modem, A505F BT, A505G TEE), SIM manager dual-SIM fix, Play sign-in / Chrome fingerprint fix, installer root-choice fix, new boot logo
+- v1.5.x: stock camera vendor stack, root choice at install (SukiSU / KernelSU / APatch), kernel v3.0
 - v1.4: Samsung Camera, dual speaker, Gallery fix
 - v1.3: install options menu (volume keys), swipe gestures fixed, Samsung Clock added
 - v1.2: Smart View, fingerprint, Play Services/WebView fix, odsign/ART fix, f2fs + ext4 data, Messages/Galaxy Store/Wallpapers, Shelter
