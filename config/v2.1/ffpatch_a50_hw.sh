@@ -18,4 +18,6 @@ set_ff SETTINGS_CONFIG_FCC_ID A3LSMA505FN
 set_ff SETTINGS_CONFIG_ELECTRIC_RATED_VALUE "DC 9 V; 1.67 A"
 # A50 has a notch, not the S26 FE punch hole: drop the punch-hole lock animation
 sed -i '/<SEC_FLOATING_FEATURE_LOCKSCREEN_CONFIG_PUNCHHOLE_VI>/d' "$F" && echo "del  LOCKSCREEN_CONFIG_PUNCHHOLE_VI"
+# no wireless charging / PowerShare on the A50
+for k in WIRELESS_HV WIRELESS_NIGHT_MODE WIRELESS_TX; do set_ff BATTERY_SUPPORT_$k FALSE; done
 echo "--- check:"; grep -cE "<SEC_FLOATING" "$F"; xmllint --noout "$F" 2>/dev/null && echo "xml OK" || echo "(xmllint not installed or XML error)"
