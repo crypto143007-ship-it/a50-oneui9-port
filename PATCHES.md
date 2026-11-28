@@ -129,3 +129,12 @@
 
 ### Installer
 - ADB-sideload installs lost /tmp/ur_choices -> firstboot saw no choices and fell back to APatch. Save step now mounts by block name, syncs and prints the result.
+
+## v2.1 (in progress) - floating_feature.xml A50 hardware fixes
+S26 FE hardware values left in system floating_feature.xml, now set for the A50 (script: config/v2.1/ffpatch_a50_hw.sh):
+- LCD_CONFIG_HFR_MODE=0, HFR_DEFAULT_REFRESH_RATE=60, HFR_SUPPORTED_REFRESH_RATE=0 (A50 panel is 60 Hz)
+- SETTINGS_CONFIG_FCC_ID=A3LSMA505FN, ELECTRIC_RATED_VALUE="DC 9 V; 1.67 A"
+- Removed LOCKSCREEN_CONFIG_PUNCHHOLE_VI (A50 has a notch, not a punch hole)
+- BATTERY_SUPPORT_WIRELESS_HV / WIRELESS_NIGHT_MODE / WIRELESS_TX = FALSE (no wireless charging / PowerShare)
+- Kept on purpose: AUDIO_SUPPORT_DUAL_SPEAKER=TRUE (dual speaker), LAUNCHER HighEnd animations
+- Left as is: SYSTEM_CONFIG_SIOP_POLICY_FILENAME=siop_r14s_s5e9955 - ssrm.jar only contains this one policy
