@@ -21,12 +21,12 @@ and hash-verified file by file (`tools/vprove2.sh`). No files from other custom 
 | Calls / SIM, SD card, USB OTG | v2.0: official M21 RIL (dual SIM), SIM manager shows both physical slots; sdfat `time_offset` accepted in kernel |
 | Camera | Samsung Camera app: own A50 M12 port (see camera/). Vendor camera stack: stock Samsung firmware only (A50 HAL/core/sensor files + A51 Android 13 framework), hash-verified |
 | GPU | SkiaGL, Mali-G72 GLES 3.2 |
+| Smart View | fixed in v1.2 — libstagefright code cave converts 64-bit WFD metadata for the 32-bit A50 OMX encoder (see below) |
 | Root | Chosen at install: SukiSU-Ultra, KernelSU or APatch |
 | Chrome, Play Store (+ self-update), Play Services | GMS in /system, **product partition empty**; v2.0 fingerprint fix (Play sign-in, Chrome updates) |
 
 | Not working / untested | |
 |---|---|
-| Smart View | connects to TV, but black screen: 64-bit WFD vs 32-bit A50 OMX encoder (see below) |
 | Mobile data, VoLTE / Wi-Fi calling | untested on v2.0 (modem registers on the network) |
 
 ## Partition layout
@@ -125,14 +125,16 @@ Fixed with a post-fs-data resetprop installed by firstboot: `config/v2.0/ur_firs
 
 **Boot logo** — `up_param` `logo.jpg` / `svb_orange.jpg` replaced (1080x2340 baseline JPEG).
 
-## Smart View — where it stops
+## Smart View — how it was fixed (v1.2)
 1. Nearby Service missing → restore AllshareMediaShare ✔
 2. HDCP trustlet refused by TEE (unlocked bootloader) → `wlan.wfd.hdcp=disable` ✔
 3. remotedisplay FORTIFY abort → libstagefright patch ✔
-4. **Black screen**: `MediaCodec: buffer offset and size goes beyond the capacity: size=24, cap=12` —
+4. Black screen (`MediaCodec: buffer offset and size goes beyond the capacity: size=24, cap=12`) —
    64-bit WFD sends 64-bit `VideoNativeMetadata` to the A50's **32-bit-only** OMX service
-   (`OMX.Exynos.AVC.Encoder`). WFD only accepts hardware encoders. Needs a 64-bit
-   `android.hardware.media.omx@1.0-service` (and 64-bit libstagefright_omx) — open.
+   (`OMX.Exynos.AVC.Encoder`), and WFD only accepts hardware encoders →
+   libstagefright patches ✔ (see PATCHES.md, v1.2): DynamicANWBuffer size 12 → 24 (0xdc11c) and a
+   28-instruction code cave in `ACodec::BaseState::onInputBufferFilled` (0xcc7a0) that converts the
+   64-bit metadata to a GraphicBuffer before `emptyBuffer`.
 
 ## Build
 See `build.sh`. EROFS images via SuperR's `mkfs.erofs` with fs_config / file_contexts.
