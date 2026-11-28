@@ -1,0 +1,4 @@
+# added to vendor/build.prop in v2.0 (dual physical SIM, no eSIM)
+ro.telephony.sim_slots.count=2
+ril.removableEsim1=0
+ril.removableEsim2=0

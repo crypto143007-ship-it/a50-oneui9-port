@@ -126,11 +126,15 @@ set_perm 0 0 0755 /tmp/cleanup.sh
 run_program "/tmp/cleanup.sh"
 rm -rf /data/system/package_cache /data/apex/decompressed /cache/bootlog.txt 2>/dev/null
 #----- save install options for first boot -----#
-is_mounted /cache || mount /cache 2>/dev/null
-mkdir -p /cache && cp -f /tmp/ur_choices /cache/ur_choices && chmod 0644 /cache/ur_choices
-mount /data 2>/dev/null; cp -f /tmp/ur_choices /data/ur_choices; chmod 644 /data/ur_choices
+grep -q " /cache " /proc/mounts || mount /cache 2>/dev/null || mount -t ext4 /dev/block/by-name/cache /cache 2>/dev/null
+grep -q " /data " /proc/mounts || mount /data 2>/dev/null || mount -t ext4 /dev/block/by-name/userdata /data 2>/dev/null || mount -t f2fs /dev/block/by-name/userdata /data 2>/dev/null
+cp -f /tmp/ur_choices /cache/ur_choices 2>/dev/null; chmod 0644 /cache/ur_choices 2>/dev/null
+cp -f /tmp/ur_choices /data/ur_choices 2>/dev/null; chmod 0644 /data/ur_choices 2>/dev/null
 rm -f /data/local/tmp/.ur_setup_done 2>/dev/null
-ui_print "   - Install options saved"
+sync
+if [ -s /cache/ur_choices ]; then UC=ok; else UC=FAIL; fi
+if [ -s /data/ur_choices ]; then UD=ok; else UD=FAIL; fi
+ui_print "   - Install options saved (cache: $UC, data: $UD)"
 #------------------------------------------------#
 ui_print " "
 ui_print "==============================================="
