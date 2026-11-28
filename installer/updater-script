@@ -49,7 +49,7 @@ ui_print " "
 ui_print "  Recommended:"
 ui_print "    * Format Data if coming from another ROM"
 ui_print "    * First boot can take 5-10 minutes"
-ui_print "    * Root: patch boot with APatch after boot"
+ui_print "    * Root: SukiSU, KernelSU or APatch - pick below"
 ui_print "==============================================="
 ui_print " "
 #----- Ultimate Rom install options (volume keys) -----#
@@ -80,6 +80,8 @@ ur_ask "Samsung English voices (text-to-speech)?" voice
 ur_ask "Open Camera?" opencam
 ur_ask "Shelter (clone any app)?" shelter
 ur_ask "APatch (root manager)?" apatch
+ur_ask "SukiSU built-in root (use INSTEAD of APatch)?" sukisu
+ur_ask "KernelSU root (use INSTEAD of APatch)?" ksu
 ui_print " "
 #-------------------------------------------------------#
 ui_print "[1/5] Preparing partitions"
@@ -112,7 +114,7 @@ flash_part "product" "product.img" "$PRODUCT_BLOCK"
 show_progress 0.850000 0
 ui_print " "
 ui_print "[4/5] Flashing A50 boot partitions"
-flash_part "boot" "boot.img" "$BOOT_BLOCK"
+if grep -q "^sukisu=1" /tmp/ur_choices; then flash_part "boot" "boot_sukisu.img" "$BOOT_BLOCK"; elif grep -q "^ksu=1" /tmp/ur_choices; then flash_part "boot" "boot_ksu.img" "$BOOT_BLOCK"; else flash_part "boot" "boot.img" "$BOOT_BLOCK"; fi
 show_progress 0.910000 0
 flash_part "dtb" "dtb.img" "$DTB_BLOCK"
 show_progress 0.940000 0
@@ -126,11 +128,15 @@ set_perm 0 0 0755 /tmp/cleanup.sh
 run_program "/tmp/cleanup.sh"
 rm -rf /data/system/package_cache /data/apex/decompressed /cache/bootlog.txt 2>/dev/null
 #----- save install options for first boot -----#
-is_mounted /cache || mount /cache 2>/dev/null
-mkdir -p /cache && cp -f /tmp/ur_choices /cache/ur_choices && chmod 0644 /cache/ur_choices
-mount /data 2>/dev/null; cp -f /tmp/ur_choices /data/ur_choices; chmod 644 /data/ur_choices
+grep -q " /cache " /proc/mounts || mount /cache 2>/dev/null || mount -t ext4 /dev/block/by-name/cache /cache 2>/dev/null
+grep -q " /data " /proc/mounts || mount /data 2>/dev/null || mount -t ext4 /dev/block/by-name/userdata /data 2>/dev/null || mount -t f2fs /dev/block/by-name/userdata /data 2>/dev/null
+cp -f /tmp/ur_choices /cache/ur_choices 2>/dev/null; chmod 0644 /cache/ur_choices 2>/dev/null
+cp -f /tmp/ur_choices /data/ur_choices 2>/dev/null; chmod 0644 /data/ur_choices 2>/dev/null
 rm -f /data/local/tmp/.ur_setup_done 2>/dev/null
-ui_print "   - Install options saved"
+sync
+if [ -s /cache/ur_choices ]; then UC=ok; else UC=FAIL; fi
+if [ -s /data/ur_choices ]; then UD=ok; else UD=FAIL; fi
+ui_print "   - Install options saved (cache: $UC, data: $UD)"
 #------------------------------------------------#
 ui_print " "
 ui_print "==============================================="
