@@ -70,6 +70,18 @@ ur_ask() {
     if ur_key; then ui_print "     -> Yes"; echo "$2=1" >> /tmp/ur_choices; else ui_print "     -> No"; echo "$2=0" >> /tmp/ur_choices; fi
 }
 rm -f /tmp/ur_choices
+if [ -f /tmp/aroma/ur.prop ]; then
+    # Touch choices from AROMA-Next
+    ui_print "  Install options picked in the touch installer"
+    R=$(grep '^root=' /tmp/aroma/ur.prop | cut -d= -f2)
+    for k in google bixby weather voice opencam shelter; do
+        v=$(grep "^$k=" /tmp/aroma/ur.prop | cut -d= -f2); echo "$k=${v:-0}" >> /tmp/ur_choices
+    done
+    for k in apatch sukisu ksu; do
+        if [ "$R" = "$k" ]; then echo "$k=1" >> /tmp/ur_choices; else echo "$k=0" >> /tmp/ur_choices; fi
+    done
+    sed 's/^/     /' /tmp/ur_choices | while read l; do ui_print "$l"; done
+else
 ui_print "==============================================="
 ui_print "  INSTALL OPTIONS  (answer with volume keys)"
 ui_print "==============================================="
@@ -82,6 +94,7 @@ ur_ask "Shelter (clone any app)?" shelter
 ur_ask "APatch (root manager)?" apatch
 ur_ask "SukiSU built-in root (use INSTEAD of APatch)?" sukisu
 ur_ask "KernelSU root (use INSTEAD of APatch)?" ksu
+fi
 ui_print " "
 #-------------------------------------------------------#
 ui_print "[1/5] Preparing partitions"

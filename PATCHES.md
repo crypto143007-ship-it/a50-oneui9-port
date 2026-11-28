@@ -138,3 +138,8 @@ S26 FE hardware values left in system floating_feature.xml, now set for the A50 
 - BATTERY_SUPPORT_WIRELESS_HV / WIRELESS_NIGHT_MODE / WIRELESS_TX = FALSE (no wireless charging / PowerShare)
 - Kept on purpose: AUDIO_SUPPORT_DUAL_SPEAKER=TRUE (dual speaker), LAUNCHER HighEnd animations
 - Left as is: SYSTEM_CONFIG_SIOP_POLICY_FILENAME=siop_r14s_s5e9955 - ssrm.jar only contains this one policy
+
+## v2.1 - AROMA-Next touch installer
+- Installer now uses [AROMA-Next-Installer](https://github.com/Miustone/AROMA-Next-Installer) (Apache 2.0) as the front end: touch screen for root choice (SukiSU / KernelSU / APatch) and extras.
+- The existing installer runs as `update-binary-installer`; updater-script reads `/tmp/aroma/ur.prop` and falls back to the volume-key questions when AROMA is not used.
+- Files and setup script: installer/aroma/. Limit: AROMA's zip reader is 32-bit, so the ROM zip must stay under 4 GB.

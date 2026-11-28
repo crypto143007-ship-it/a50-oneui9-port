@@ -1,0 +1,63 @@
+###
+# Ultimate ROM - AROMA-Next touch installer (choices -> /tmp/aroma/ur.prop)
+ini_set("rom_name",    "Ultimate ROM");
+ini_set("rom_version", "v2.1");
+ini_set("rom_author",  "shumway66");
+ini_set("rom_device",  "Galaxy A50 (SM-A505)");
+ini_set("rom_date",    "2026");
+fontresload("0", "ttf/GoogleSans-Regular.ttf;ttf/Roboto-Regular.ttf;ttf/DroidSansFallback.ttf;", "12");
+fontresload("1", "ttf/GoogleSans-Regular.ttf;ttf/Roboto-Regular.ttf;ttf/DroidSansFallback.ttf;", "14");
+theme("amoled");
+
+viewbox(
+    "Ultimate ROM v2.1",
+    "<b>One UI 9 / Android 17</b> for the Galaxy A50\n" +
+    "Galaxy S26 FE system  -  Ultimate Kernel A50\n\n" +
+    "This installer flashes system, vendor, product, boot, dtb and the boot logo.\n\n" +
+    "<b>Coming from another ROM or v1.x?</b>\n" +
+    "Format Data first (Wipe > Format Data > yes).\n\n" +
+    "First boot takes 5-10 minutes.",
+    "@welcome"
+);
+
+form(
+    "Install Options",
+    "Pick your root manager and the extras you want:",
+    "@customize",
+    "ur.prop",
+    "root",     "Root manager",                 "",                              "group",
+      "sukisu", "SukiSU-Ultra",                 "Built into the kernel",         "select.selected",
+      "ksu",    "KernelSU",                     "Built into the kernel",         "select",
+      "apatch", "APatch",                       "Standard kernel + APatch app",  "select",
+    "apps",     "Apps",                         "",                              "group",
+      "google", "Google apps",                  "Gmail, Maps, YouTube, Photos",  "check.checked",
+      "bixby",  "Bixby + Modes & Routines",     "",                              "check",
+      "weather","Samsung Weather",              "",                              "check.checked",
+      "voice",  "Samsung English voices",       "Text-to-speech",                "check",
+      "opencam","Open Camera",                  "",                              "check",
+      "shelter","Shelter",                      "Clone / isolate any app",       "check"
+);
+
+ini_set("text_next", "Install Now");
+viewbox(
+    "Ready to Install",
+    "Press <b>Install Now</b> to flash Ultimate ROM, or <b>Back</b> to change your options.",
+    "@install"
+);
+ini_set("text_next", "Next >");
+install(
+    "Installing",
+    "Flashing Ultimate ROM - this takes a few minutes...",
+    "@install",
+    "Ultimate ROM installed."
+);
+ini_set("text_next", "Finish");
+checkviewbox(
+    "Completed",
+    "<b>Ultimate ROM</b> is installed.\n\nFirst boot takes 5-10 minutes.",
+    "@info",
+    "Reboot now", "1", "reboot_it"
+);
+if getvar("reboot_it") == "1" then
+    reboot("onfinish");
+endif;
