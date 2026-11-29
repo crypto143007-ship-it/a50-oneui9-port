@@ -151,3 +151,7 @@ S26 FE hardware values left in system floating_feature.xml, now set for the A50 
 - Result on A50 (mps_code GTO): carrier-feature log lines 19000/20s -> 0, phone process 86% -> 3% CPU, big cores 65 C -> 38 C.
 - Scripts: config/v2.1/csc/
 - CSC language: every carrier set to DefLanguage=automatic (follows SIM), DefLanguageNoSIM=en_US, so setup no longer starts in Spanish on OWO codes like GTO.
+
+## v2.2 (in progress) - CSC features
+- tools/omc.py: Python port of fei-ke/OmcTextDecoder (Apache-2.0) to decode/encode Samsung cscfeature.xml (rotate + XOR salt + gzip). Still valid on One UI 9 (S741B).
+- config/v2.2/cscfeat.sh: adds to all 76 carrier cscfeature.xml files: call recording (VoiceCall_ConfigRecording=RecordingAllowedByMenu), camera shutter sound menu, camera during call, Wi-Fi calling menu, data usage on quick panel, block calls/messages menu.
