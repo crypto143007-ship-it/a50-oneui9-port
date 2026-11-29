@@ -7,7 +7,7 @@ to the Galaxy A50 (Exynos 9610, Mali-G72), running on the 4.14 **Ultimate Kernel
 (A505F/A505G), Galaxy M21 (M215F, modem) and Galaxy S26 FE (S741B), plus A51 camera framework —
 and hash-verified file by file (`tools/vprove2.sh`). No files from other custom ROMs.
 
-**v2.1** ([download](https://drive.google.com/file/d/1GMFVW64Ii0dZPJ7IhenviOEzeaKWfdvl/view?usp=sharing), MD5 `5719b878296ed75ae157d086581d5b7c`):
+**v2.1** ([download](https://drive.google.com/file/d/1GMFVW64Ii0dZPJ7IhenviOEzeaKWfdvl/view?usp=sharing), MD5 `c21f5a944e31f2f44a2083152878b3d8`):
 AROMA-Next touch installer, S26 FE CSC on the A50 (fixes the idle-heat carrier loop), A50 hardware floating features,
 per-app Google choices. Details in [PATCHES.md](PATCHES.md).
 
