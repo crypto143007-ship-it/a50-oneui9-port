@@ -1,0 +1,4 @@
+# Ultimate ROM: S26 FE CSC (OWO + OXM, EUX fallback). The A50 has no optics/prism partitions.
+on post-fs-data
+    mount none /system/etc/ur_csc/optics /optics bind
+    mount none /system/etc/ur_csc/prism /prism bind

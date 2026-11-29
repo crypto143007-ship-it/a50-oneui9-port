@@ -144,3 +144,9 @@ S26 FE hardware values left in system floating_feature.xml, now set for the A50 
 - The existing installer runs as `update-binary-installer`; updater-script reads `/tmp/aroma/ur.prop` and falls back to the volume-key questions when AROMA is not used.
 - Files and setup script: installer/aroma/. Limit: AROMA's zip reader is 32-bit, so the ROM zip must stay under 4 GB.
 - AROMA: Google apps are individual choices (Gmail + Calendar sync, Maps, YouTube, Photos); volume-key fallback still asks once for all.
+
+## v2.1 - CSC / carrier fix (idle heat)
+- Problem: the S26 FE keeps its CSC on optics/prism partitions the A50 does not have. Sales code fell back to "UKN" and SemCarrierFeature/FeatureUtil looped ~1000x/s: com.android.phone, system_server and systemui at 80-90% CPU, big cores 65 C idle.
+- Fix: S741B CSC OWO (AZI3) + OXM (AZI5) merged (optics + prism/etc + prism/media, 63 MB) in /system/etc/ur_csc, bind-mounted on /optics and /prism by /system/etc/init/ur_csc.rc. ~95 common sales codes not in OWO/OXM (XAC, BTU, XEU, DBT, TPA, US carriers...) link to EUX (DefLanguage automatic, no-SIM en_GB).
+- Result on A50 (mps_code GTO): carrier-feature log lines 19000/20s -> 0, phone process 86% -> 3% CPU, big cores 65 C -> 38 C.
+- Scripts: config/v2.1/csc/
