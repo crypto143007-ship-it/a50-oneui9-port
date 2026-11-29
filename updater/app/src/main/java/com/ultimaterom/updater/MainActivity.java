@@ -22,6 +22,7 @@ public class MainActivity extends Activity {
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL);
+        l.setBackgroundColor(0xFF121212);
         int pad = (int) (20 * getResources().getDisplayMetrics().density); l.setPadding(pad, pad * 2, pad, pad);
         TextView title = new TextView(this); title.setText("Ultimate ROM updates"); title.setTextSize(24);
         TextView cur = new TextView(this); cur.setTextSize(15);
@@ -29,6 +30,8 @@ public class MainActivity extends Activity {
         status = new TextView(this); status.setTextSize(15); status.setPadding(0, pad, 0, pad);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE);
         action = new Button(this); action.setText("Check for updates"); action.setOnClickListener(v -> onAction());
+        for (TextView t : new TextView[]{title, cur, status}) t.setTextColor(0xFFEEEEEE);
+        action.setTextColor(0xFF000000); action.setBackgroundColor(0xFF64B5F6);
         ScrollView sv = new ScrollView(this); sv.addView(status);
         l.addView(title); l.addView(cur); l.addView(bar); l.addView(action); l.addView(sv);
         setContentView(l);
