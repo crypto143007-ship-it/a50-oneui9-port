@@ -1,0 +1,122 @@
+package com.ultimaterom.updater;
+
+import android.app.*;
+import android.content.*;
+import android.net.Uri;
+import android.os.*;
+import android.view.*;
+import android.widget.*;
+import android.database.Cursor;
+import java.io.File;
+
+public class MainActivity extends Activity {
+    private TextView status; private Button action; private ProgressBar bar;
+    private Ota ota; private long dlId = -1;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+
+    private File zipFile() {
+        // app-specific folder: no storage permission needed, and recovery sees it under /sdcard/Android/data/...
+        return new File(getExternalFilesDir(null), ota.file);
+    }
+
+    @Override protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density); l.setPadding(pad, pad * 2, pad, pad);
+        TextView title = new TextView(this); title.setText("Ultimate ROM updates"); title.setTextSize(24);
+        TextView cur = new TextView(this); cur.setTextSize(15);
+        cur.setText("Installed: v" + Ota.prop("ro.ur.version") + "  •  security patch " + Ota.prop("ro.build.version.security_patch"));
+        status = new TextView(this); status.setTextSize(15); status.setPadding(0, pad, 0, pad);
+        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE);
+        action = new Button(this); action.setText("Check for updates"); action.setOnClickListener(v -> onAction());
+        ScrollView sv = new ScrollView(this); sv.addView(status);
+        l.addView(title); l.addView(cur); l.addView(bar); l.addView(action); l.addView(sv);
+        setContentView(l);
+        if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
+        CheckJob.schedule(this);
+        check();
+    }
+
+    private void onAction() {
+        if (ota == null || ota.versionCode <= Ota.installedCode()) { check(); return; }
+        File f = zipFile();
+        if (f.exists() && f.length() == ota.size) verify(f); else download(f);
+    }
+
+    private void check() {
+        action.setEnabled(false); status.setText("Checking…");
+        new Thread(() -> {
+            try {
+                Ota o = Ota.fetch(); ui.post(() -> show(o));
+            } catch (Exception e) {
+                ui.post(() -> { status.setText("Could not check for updates:\n" + e.getMessage()); action.setText("Try again"); action.setEnabled(true); });
+            }
+        }).start();
+    }
+
+    private void show(Ota o) {
+        ota = o; action.setEnabled(true);
+        if (o.versionCode > Ota.installedCode()) {
+            status.setText("New version v" + o.version + " (" + o.date + ")\nSecurity patch: " + o.patch +
+                "\nSize: " + (o.size / 1048576) + " MB\n\n" + o.changelog);
+            action.setText(zipFile().exists() ? "Verify & install" : "Download");
+        } else {
+            status.setText("You're up to date (v" + Ota.prop("ro.ur.version") + ").");
+            action.setText("Check again");
+        }
+    }
+
+    private void download(File f) {
+        if (f.exists()) f.delete();
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        DownloadManager.Request r = new DownloadManager.Request(Uri.parse(ota.url))
+            .setTitle("Ultimate ROM v" + ota.version).setDestinationInExternalFilesDir(this, null, f.getName())
+            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+        dlId = dm.enqueue(r);
+        action.setEnabled(false); bar.setVisibility(View.VISIBLE); status.setText("Downloading v" + ota.version + "…");
+        ui.post(new Runnable() { public void run() {
+            Cursor c = dm.query(new DownloadManager.Query().setFilterById(dlId));
+            if (c != null && c.moveToFirst()) {
+                long got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)); c.close();
+                if (ota.size > 0) bar.setProgress((int) (got * 1000 / ota.size));
+                if (st == DownloadManager.STATUS_SUCCESSFUL) { verify(f); return; }
+                if (st == DownloadManager.STATUS_FAILED) { status.setText("Download failed. Try again."); action.setEnabled(true); action.setText("Download"); bar.setVisibility(View.GONE); return; }
+            }
+            ui.postDelayed(this, 1000);
+        }});
+    }
+
+    private void verify(File f) {
+        action.setEnabled(false); bar.setVisibility(View.VISIBLE); status.setText("Checking file (MD5)…");
+        new Thread(() -> {
+            try {
+                String m = Ota.md5(f, done -> ui.post(() -> bar.setProgress((int) (done * 1000 / Math.max(1, f.length())))));
+                ui.post(() -> {
+                    bar.setVisibility(View.GONE);
+                    if (!m.equals(ota.md5)) { status.setText("MD5 mismatch — file is damaged. Download again."); f.delete(); action.setText("Download"); action.setEnabled(true); return; }
+                    confirmInstall(f);
+                });
+            } catch (Exception e) { ui.post(() -> { status.setText("Verify failed: " + e.getMessage()); action.setEnabled(true); }); }
+        }).start();
+    }
+
+    private void confirmInstall(File f) {
+        new AlertDialog.Builder(this).setTitle("Install v" + ota.version + "?")
+            .setMessage("The phone will reboot to recovery and install the update.\nYou'll pick your install options (root, apps) in the installer as usual.\n\nBack up first. This needs root.")
+            .setPositiveButton("Reboot & install", (d, w) -> install(f))
+            .setNegativeButton("Later", (d, w) -> { status.setText("Downloaded and verified. Install any time."); action.setText("Verify & install"); action.setEnabled(true); })
+            .show();
+    }
+
+    private void install(File f) {
+        // TWRP-based recoveries (SHRP, OrangeFox, PBRP) read OpenRecoveryScript on boot
+        String path = "/sdcard/Android/data/" + getPackageName() + "/files/" + f.getName();
+        String cmd = "mkdir -p /cache/recovery && echo 'install " + path + "' > /cache/recovery/openrecoveryscript && sync && reboot recovery";
+        status.setText("Rebooting to recovery…");
+        new Thread(() -> {
+            int rc = Ota.su(cmd);
+            if (rc != 0) ui.post(() -> { status.setText("Root was denied (" + rc + ").\nAllow UR Updater in your root manager, or flash manually:\n" + path); action.setEnabled(true); });
+        }).start();
+    }
+}
