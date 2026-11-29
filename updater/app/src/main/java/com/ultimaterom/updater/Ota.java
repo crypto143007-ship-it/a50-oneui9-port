@@ -34,10 +34,10 @@ public class Ota {
     /** Installed ROM version from build.prop (ro.ur.versioncode / ro.ur.version). */
     public static String prop(String k) {
         try {
-            Process p = Runtime.getRuntime().exec(new String[]{"getprop", k});
-            try (BufferedReader r = new BufferedReader(new InputStreamReader(p.getInputStream()))) {
-                String s = r.readLine(); return s == null ? "" : s.trim();
-            }
+            // android.os.SystemProperties is hidden; read it by reflection (no process spawn)
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            String v = (String) sp.getMethod("get", String.class).invoke(null, k);
+            return v == null ? "" : v.trim();
         } catch (Exception e) { return ""; }
     }
     public static int installedCode() {

@@ -26,7 +26,9 @@ public class MainActivity extends Activity {
         int pad = (int) (20 * getResources().getDisplayMetrics().density); l.setPadding(pad, pad * 2, pad, pad);
         TextView title = new TextView(this); title.setText("Ultimate ROM updates"); title.setTextSize(24);
         TextView cur = new TextView(this); cur.setTextSize(15);
-        cur.setText("Installed: v" + Ota.prop("ro.ur.version") + "  •  security patch " + Ota.prop("ro.build.version.security_patch"));
+        cur.setText("Installed: …");
+        new Thread(() -> { String t = "Installed: v" + Ota.prop("ro.ur.version") + "  •  security patch " + Ota.prop("ro.build.version.security_patch");
+            ui.post(() -> cur.setText(t)); }).start();
         status = new TextView(this); status.setTextSize(15); status.setPadding(0, pad, 0, pad);
         bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE);
         action = new Button(this); action.setText("Check for updates"); action.setOnClickListener(v -> onAction());
@@ -36,8 +38,7 @@ public class MainActivity extends Activity {
         l.addView(title); l.addView(cur); l.addView(bar); l.addView(action); l.addView(sv);
         setContentView(l);
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
-        CheckJob.schedule(this);
-        check();
+        ui.post(() -> { try { CheckJob.schedule(this); } catch (Exception ignored) {} check(); });
     }
 
     private void onAction() {
@@ -64,7 +65,7 @@ public class MainActivity extends Activity {
                 "\nSize: " + (o.size / 1048576) + " MB\n\n" + o.changelog);
             action.setText(zipFile().exists() ? "Verify & install" : "Download");
         } else {
-            status.setText("You're up to date (v" + Ota.prop("ro.ur.version") + ").");
+            status.setText("You're up to date.");
             action.setText("Check again");
         }
     }
