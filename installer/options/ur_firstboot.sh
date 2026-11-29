@@ -15,7 +15,11 @@ rm_dir() {
     done
   done
 }
-[ "$google" = 0 ]  && rm_dir Gmail2 Maps YouTube Photos GoogleCalendarSyncAdapter
+# per-app Google choices (AROMA); old volume-key "google" answer is the fallback
+[ "${gmail:-$google}" = 0 ]   && rm_dir Gmail2 GoogleCalendarSyncAdapter
+[ "${maps:-$google}" = 0 ]    && rm_dir Maps
+[ "${youtube:-$google}" = 0 ] && rm_dir YouTube
+[ "${photos:-$google}" = 0 ]  && rm_dir Photos
 [ "$bixby" = 0 ]   && rm_dir Bixby BixbyWakeup BixbyInterpreter Routines
 [ "$weather" = 0 ] && rm_dir SamsungWeather
 [ "$voice" = 0 ]   && rm_dir SamsungTTSVoice_en_US_l03 SamsungTTSVoice_en_GB_f00
