@@ -7,6 +7,10 @@ to the Galaxy A50 (Exynos 9610, Mali-G72), running on the 4.14 **Ultimate Kernel
 (A505F/A505G), Galaxy M21 (M215F, modem) and Galaxy S26 FE (S741B), plus A51 camera framework —
 and hash-verified file by file (`tools/vprove2.sh`). No files from other custom ROMs.
 
+**v2.1** ([download](https://drive.google.com/file/d/1GMFVW64Ii0dZPJ7IhenviOEzeaKWfdvl/view?usp=sharing), MD5 `5719b878296ed75ae157d086581d5b7c`):
+AROMA-Next touch installer, S26 FE CSC on the A50 (fixes the idle-heat carrier loop), A50 hardware floating features,
+per-app Google choices. Details in [PATCHES.md](PATCHES.md).
+
 > This repo is the **port kit**: kernel patch, patch tools, configs and notes.
 > It contains **no Samsung firmware or proprietary binaries** — bring your own S26 FE system and A50 vendor.
 
@@ -23,11 +27,13 @@ and hash-verified file by file (`tools/vprove2.sh`). No files from other custom 
 | GPU | SkiaGL, Mali-G72 GLES 3.2 |
 | Smart View | fixed in v1.2 — libstagefright code cave converts 64-bit WFD metadata for the 32-bit A50 OMX encoder (see below) |
 | Root | Chosen at install: SukiSU-Ultra, KernelSU or APatch |
+| Installer | v2.1: AROMA-Next touch installer (volume-key fallback); zip must stay under 4 GB |
+| CSC / carrier | v2.1: S741B OWO + OXM CSC in /system/etc/ur_csc, bind-mounted on /optics and /prism; other codes fall back to EUX |
 | Chrome, Play Store (+ self-update), Play Services | GMS in /system, **product partition empty**; v2.0 fingerprint fix (Play sign-in, Chrome updates) |
 
 | Not working / untested | |
 |---|---|
-| Mobile data, VoLTE / Wi-Fi calling | untested on v2.0 (modem registers on the network) |
+| Mobile data, VoLTE / Wi-Fi calling | untested with an active SIM; v2.1 adds the CSC carrier config these need |
 
 ## Partition layout
 
@@ -156,6 +162,7 @@ New files need fs_config + file_contexts entries (`tools/addcfg.py <subdir>`); b
 - Keep a known-good image set before every experiment.
 
 ## Changelog
+- v2.1: AROMA-Next touch installer, individual Google app choices, CSC fix (idle heat / quick panel lag from carrier-feature loop; big cores 65 C -> 38 C), CSC language follows SIM (English without SIM), A50 floating features (60 Hz, no wireless charging, A50 FCC ID / charger rating, no punch-hole VI)
 - v2.0: vendor rebuilt from official Samsung firmware (M21 modem, A505F BT, A505G TEE), SIM manager dual-SIM fix, Play sign-in / Chrome fingerprint fix, installer root-choice fix, new boot logo
 - v1.5.x: stock camera vendor stack, root choice at install (SukiSU / KernelSU / APatch), kernel v3.0
 - v1.4: Samsung Camera, dual speaker, Gallery fix
