@@ -150,3 +150,4 @@ S26 FE hardware values left in system floating_feature.xml, now set for the A50 
 - Fix: S741B CSC OWO (AZI3) + OXM (AZI5) merged (optics + prism/etc + prism/media, 63 MB) in /system/etc/ur_csc, bind-mounted on /optics and /prism by /system/etc/init/ur_csc.rc. ~95 common sales codes not in OWO/OXM (XAC, BTU, XEU, DBT, TPA, US carriers...) link to EUX (DefLanguage automatic, no-SIM en_GB).
 - Result on A50 (mps_code GTO): carrier-feature log lines 19000/20s -> 0, phone process 86% -> 3% CPU, big cores 65 C -> 38 C.
 - Scripts: config/v2.1/csc/
+- CSC language: every carrier set to DefLanguage=automatic (follows SIM), DefLanguageNoSIM=en_US, so setup no longer starts in Spanish on OWO codes like GTO.
