@@ -155,3 +155,4 @@ S26 FE hardware values left in system floating_feature.xml, now set for the A50 
 ## v2.2 (in progress) - CSC features
 - tools/omc.py: Python port of fei-ke/OmcTextDecoder (Apache-2.0) to decode/encode Samsung cscfeature.xml (rotate + XOR salt + gzip). Still valid on One UI 9 (S741B).
 - config/v2.2/cscfeat.sh: adds to all 76 carrier cscfeature.xml files: call recording (VoiceCall_ConfigRecording=RecordingAllowedByMenu), camera shutter sound menu, camera during call, Wi-Fi calling menu, data usage on quick panel, block calls/messages menu.
+- Lesson: streaming system with `adb exec-in "dd ... bs=4M" < system_new.img` can leave the final partial 4M chunk unwritten/corrupt. Inodes at the image tail then read garbage (`erofs_read_inode: unsupported i_format`, EOPNOTSUPP on /system/usr/keylayout -> power key KEYCODE_UNKNOWN). Use tools/flashsys.sh (streams, then rewrites + md5-verifies the tail). Zip installs are not affected.
