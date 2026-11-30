@@ -1,11 +1,11 @@
 {
   "version": "2.2",
   "versionCode": 22,
-  "date": "2026-11-29",
+  "date": "2026-11-30",
   "security_patch": "2026-09-05",
   "filename": "Ultimate_Rom_OneUI9_A50_v2.2.zip",
   "url": "https://www.revenuerocketpro.com/rom/Ultimate_Rom_OneUI9_A50_v2.2.zip",
-  "md5": "e23a861b8714783f4bc45ade7b51c582",
-  "size": 3954415497,
-  "changelog": "OTA updates (UR Updater), call recording, camera shutter sound toggle, Wi-Fi calling menu, smoother multitasking (memory tweaks), dual-SIM VoLTE config, unlock without OK, double-tap to wake, video player extras. Setup language follows your SIM."
+  "md5": "6ac40af5edaa633f5ebcb1a5ab83f0ef",
+  "size": 3954422578,
+  "changelog": "OTA updates: new Ultimate ROM app checks daily, downloads, verifies and installs updates with your saved options. Ultimate Settings: animation speed, CPU profile, memory profile. One-tap bug report with report ID. Call recording, camera shutter sound toggle, Wi-Fi calling menu, data usage on Quick Panel. Smoother multitasking: fewer background kills, zram-tuned memory, background tasks on little cores. Dual-SIM VoLTE config, SIM-based Wi-Fi authentication. Unlock without OK, double-tap to wake, calculator converter, video player extras. Fixed: chosen language reset to English after reboot."
 }
