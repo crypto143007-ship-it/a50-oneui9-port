@@ -16,7 +16,8 @@ public class CheckJob extends JobService {
         new Thread(() -> {
             try {
                 Ota o = Ota.fetch();
-                if (o.versionCode > Ota.installedCode()) notify(o);
+                if (o.isNewer()) notify(o);
+                for (Ota k : o.kernels) if (k.isNewer()) notify(k);
             } catch (Exception ignored) {}
             jobFinished(p, false);
         }).start();
@@ -28,8 +29,9 @@ public class CheckJob extends JobService {
         NotificationManager nm = getSystemService(NotificationManager.class);
         nm.createNotificationChannel(new NotificationChannel("ota", "ROM updates", NotificationManager.IMPORTANCE_DEFAULT));
         PendingIntent pi = PendingIntent.getActivity(this, 0, new Intent(this, MainActivity.class), PendingIntent.FLAG_IMMUTABLE);
-        nm.notify(1, new Notification.Builder(this, "ota").setSmallIcon(android.R.drawable.stat_sys_download)
-            .setContentTitle("Ultimate ROM v" + o.version + " is available").setContentText("Security patch " + o.patch + ". Tap to update.")
+        nm.notify(o.kernel ? 2 : 1, new Notification.Builder(this, "ota").setSmallIcon(android.R.drawable.stat_sys_download)
+            .setContentTitle(o.label() + " is available")
+            .setContentText(o.kernel ? "Kernel update (small download, settings kept). Tap to update." : "Security patch " + o.patch + ". Tap to update.")
             .setContentIntent(pi).setAutoCancel(true).build());
     }
 }

@@ -10,151 +10,186 @@ import android.database.Cursor;
 import java.io.File;
 
 public class MainActivity extends Activity {
-    private TextView status; private Button action; private ProgressBar bar;
-    private Ota ota; private long dlId = -1;
     private final Handler ui = new Handler(Looper.getMainLooper());
-
-    private File zipFile() {
-        // app-specific folder: no storage permission needed, and recovery sees it under /sdcard/Android/data/...
-        return new File(getExternalFilesDir(null), ota.file);
-    }
+    private LinearLayout root; private int pad;
+    private TextView status; private Button checkBtn;
+    private LinearLayout cards;   // ROM card + one card per kernel
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL);
-        l.setBackgroundColor(0xFF121212);
-        int pad = (int) (20 * getResources().getDisplayMetrics().density); l.setPadding(pad, pad * 2, pad, pad);
+        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
+        root.setBackgroundColor(0xFF121212);
+        pad = (int) (20 * getResources().getDisplayMetrics().density); root.setPadding(pad, pad * 2, pad, pad);
         TextView title = new TextView(this); title.setText("Ultimate ROM"); title.setTextSize(24);
         TextView cur = new TextView(this); cur.setTextSize(15);
         cur.setText("Installed: …");
-        new Thread(() -> { String t = "Installed: v" + Ota.prop("ro.ur.version") + "  •  security patch " + Ota.prop("ro.build.version.security_patch");
+        new Thread(() -> {
+            int kd = Ota.runningKernelDate(); String kid = Ota.runningKernelId();
+            String t = "Installed: v" + Ota.prop("ro.ur.version") + "  •  security patch " + Ota.prop("ro.build.version.security_patch")
+                + "\nKernel: " + (kid == null ? "not Ultimate Kernel" : "Ultimate Kernel " + (kid.isEmpty() ? "" : kid + " ") + kd);
             ui.post(() -> cur.setText(t)); }).start();
-        status = new TextView(this); status.setTextSize(15); status.setPadding(0, pad, 0, pad);
-        bar = new ProgressBar(this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE);
-        action = new Button(this); action.setText("Check for updates"); action.setOnClickListener(v -> onAction());
+        status = new TextView(this); status.setTextSize(15); status.setPadding(0, pad / 2, 0, pad / 2);
+        checkBtn = button("Check for updates", 0xFF64B5F6); checkBtn.setOnClickListener(v -> check());
         for (TextView t : new TextView[]{title, cur, status}) t.setTextColor(0xFFEEEEEE);
-        action.setTextColor(0xFF000000); action.setBackgroundColor(0xFF64B5F6);
-        
-        l.addView(title); l.addView(cur); l.addView(bar); l.addView(action); l.addView(status);
-        addTweaks(l, pad);
-        ScrollView root = new ScrollView(this); root.setBackgroundColor(0xFF121212); root.addView(l);
-        setContentView(root);
+        cards = new LinearLayout(this); cards.setOrientation(LinearLayout.VERTICAL);
+        root.addView(title); root.addView(cur); root.addView(checkBtn); root.addView(status); root.addView(cards);
+        addTweaks(root, pad);
+        ScrollView sv = new ScrollView(this); sv.setBackgroundColor(0xFF121212); sv.addView(root);
+        setContentView(sv);
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         ui.post(() -> { try { CheckJob.schedule(this); } catch (Exception ignored) {} check(); });
     }
 
-    private void onAction() {
-        if (ota == null || ota.versionCode <= Ota.installedCode()) { check(); return; }
-        File f = zipFile();
-        if (complete(f)) verify(f); else download(f);
+    private Button button(String text, int color) {
+        Button b = new Button(this); b.setText(text); b.setTextColor(0xFF000000); b.setBackgroundColor(color);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = pad / 2; b.setLayoutParams(lp);
+        return b;
     }
 
     private void check() {
-        action.setEnabled(false); status.setText("Checking…");
+        checkBtn.setEnabled(false); status.setText("Checking…");
         new Thread(() -> {
             try {
                 Ota o = Ota.fetch(); ui.post(() -> show(o));
             } catch (Exception e) {
-                ui.post(() -> { status.setText("Could not check for updates:\n" + e.getMessage()); action.setText("Try again"); action.setEnabled(true); });
+                ui.post(() -> { status.setText("Could not check for updates:\n" + e.getMessage()); checkBtn.setText("Try again"); checkBtn.setEnabled(true); });
             }
         }).start();
     }
 
     private void show(Ota o) {
-        ota = o; action.setEnabled(true);
-        if (o.versionCode > Ota.installedCode()) {
-            status.setText("New version v" + o.version + " (" + o.date + ")\nSecurity patch: " + o.patch +
-                "\nSize: " + (o.size / 1048576) + " MB\n\n" + o.changelog);
-            int st = dlStatus();
-            if (st == DownloadManager.STATUS_RUNNING || st == DownloadManager.STATUS_PENDING || st == DownloadManager.STATUS_PAUSED) {
-                watch(zipFile());                       // download still going: show its progress again
-            } else {
-                action.setText(complete(zipFile()) ? "Verify & install" : "Download");
-            }
-        } else {
-            status.setText("You're up to date.");
-            action.setText("Check again");
+        checkBtn.setEnabled(true); checkBtn.setText("Check again"); cards.removeAllViews();
+        boolean any = o.isNewer();
+        new Card(o);
+        if (!o.kernels.isEmpty()) {
+            TextView h = new TextView(this); h.setText("Kernels"); h.setTextSize(20); h.setTextColor(0xFFEEEEEE);
+            h.setPadding(0, pad * 2, 0, 0); cards.addView(h);
+            for (Ota k : o.kernels) { new Card(k); any |= k.isNewer(); }
         }
+        status.setText(any ? "Update available." : "You're up to date.");
     }
 
     private SharedPreferences prefs() { return getSharedPreferences("ota", MODE_PRIVATE); }
-    private boolean complete(File f) { return ota != null && ota.size > 0 && f.exists() && f.length() == ota.size; }
-    private int dlStatus() {
-        long id = prefs().getLong("dl", -1); if (id < 0) return -1;
-        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-        try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
-            return (c != null && c.moveToFirst()) ? c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) : -1;
+
+    /** One update entry (the ROM or a kernel): info text, progress bar, one action button. */
+    private class Card {
+        final Ota ota; final TextView info; final ProgressBar bar; final Button action;
+        final String key;   // DownloadManager id pref, one per entry
+
+        Card(Ota o) {
+            ota = o; key = o.kernel ? "dl_k_" + o.id : "dl";
+            TextView name = new TextView(MainActivity.this); name.setTextSize(17); name.setTextColor(0xFFEEEEEE);
+            name.setPadding(0, pad, 0, 0);
+            info = new TextView(MainActivity.this); info.setTextSize(14); info.setTextColor(0xFFBBBBBB);
+            bar = new ProgressBar(MainActivity.this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE);
+            action = button("Download", 0xFF81C784); action.setOnClickListener(v -> onAction());
+            String size = (o.size / 1048576) + " MB";
+            if (o.kernel) {
+                name.setText(o.name + (o.isRunning() ? "  (installed)" : ""));
+                String head = o.isNewer() ? "New build " + o.version : o.isRunning() && o.versionCode <= Ota.runningKernelDate() ? "Up to date (" + o.version + ")" : "Build " + o.version;
+                info.setText(head + "  •  " + size + "\n" + o.changelog);
+            } else {
+                name.setText("Ultimate ROM");
+                info.setText(o.isNewer() ? "New version v" + o.version + " (" + o.date + ")\nSecurity patch: " + o.patch + "\nSize: " + size + "\n\n" + o.changelog
+                                         : "v" + o.version + " installed — up to date.");
+            }
+            cards.addView(name); cards.addView(info); cards.addView(bar);
+            // ROM: button only when newer. Kernels: always offered (switch variant / reinstall), labelled accordingly.
+            if (!o.kernel && !o.isNewer()) return;
+            if (o.kernel && !o.isNewer()) { action.setText(o.isRunning() ? "Reinstall" : "Install this kernel"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
+            cards.addView(action);
+            int st = dlStatus();
+            if (st == DownloadManager.STATUS_RUNNING || st == DownloadManager.STATUS_PENDING || st == DownloadManager.STATUS_PAUSED) watch();
+            else if (complete()) action.setText("Verify & install");
         }
-    }
 
-    private void download(File f) {
-        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-        long old = prefs().getLong("dl", -1); if (old >= 0) dm.remove(old);   // never two downloads into one file
-        if (f.exists()) f.delete();
-        DownloadManager.Request r = new DownloadManager.Request(Uri.parse(ota.url))
-            .setTitle("Ultimate ROM v" + ota.version).setDestinationInExternalFilesDir(this, null, f.getName())
-            .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        prefs().edit().putLong("dl", dm.enqueue(r)).apply();
-        watch(f);
-    }
-
-    /** Follow the saved download until it finishes (also after leaving and reopening the app). */
-    private void watch(File f) {
-        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-        long id = prefs().getLong("dl", -1);
-        action.setEnabled(false); bar.setVisibility(View.VISIBLE); status.setText("Downloading v" + ota.version + "…");
-        ui.post(new Runnable() { public void run() {
-            if (isFinishing() || isDestroyed()) return;
-            int st = -1; long got = 0;
+        File file() { return new File(getExternalFilesDir(null), ota.file); }
+        boolean complete() { File f = file(); return ota.size > 0 && f.exists() && f.length() == ota.size; }
+        int dlStatus() {
+            long id = prefs().getLong(key, -1); if (id < 0) return -1;
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
             try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
-                if (c != null && c.moveToFirst()) {
-                    got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                    st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                return (c != null && c.moveToFirst()) ? c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) : -1;
+            }
+        }
+
+        void onAction() { if (complete()) verify(); else download(); }
+
+        void download() {
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            long old = prefs().getLong(key, -1); if (old >= 0) dm.remove(old);   // never two downloads into one file
+            File f = file(); if (f.exists()) f.delete();
+            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(ota.url))
+                .setTitle(ota.label()).setDestinationInExternalFilesDir(MainActivity.this, null, f.getName())
+                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
+            prefs().edit().putLong(key, dm.enqueue(r)).apply();
+            watch();
+        }
+
+        /** Follow the saved download until it finishes (also after leaving and reopening the app). */
+        void watch() {
+            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+            long id = prefs().getLong(key, -1);
+            action.setEnabled(false); action.setText("Downloading…"); bar.setVisibility(View.VISIBLE);
+            ui.post(new Runnable() { public void run() {
+                if (isFinishing() || isDestroyed()) return;
+                int st = -1; long got = 0;
+                try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
+                    if (c != null && c.moveToFirst()) {
+                        got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                        st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                    }
                 }
-            }
-            if (ota.size > 0) bar.setProgress((int) (got * 1000 / ota.size));
-            if (st == DownloadManager.STATUS_SUCCESSFUL && complete(f)) { prefs().edit().remove("dl").apply(); verify(f); return; }
-            if (st == DownloadManager.STATUS_FAILED || st == -1 || (st == DownloadManager.STATUS_SUCCESSFUL && !complete(f))) {
-                prefs().edit().remove("dl").apply();
-                status.setText("Download failed or incomplete. Tap to try again."); action.setText("Download");
-                action.setEnabled(true); bar.setVisibility(View.GONE); return;
-            }
-            ui.postDelayed(this, 1000);
-        }});
-    }
+                if (ota.size > 0) bar.setProgress((int) (got * 1000 / ota.size));
+                if (st == DownloadManager.STATUS_SUCCESSFUL && complete()) { prefs().edit().remove(key).apply(); verify(); return; }
+                if (st == DownloadManager.STATUS_FAILED || st == -1 || (st == DownloadManager.STATUS_SUCCESSFUL && !complete())) {
+                    prefs().edit().remove(key).apply();
+                    action.setText("Download failed — tap to retry"); action.setEnabled(true); bar.setVisibility(View.GONE); return;
+                }
+                ui.postDelayed(this, 1000);
+            }});
+        }
 
-    private void verify(File f) {
-        action.setEnabled(false); bar.setVisibility(View.VISIBLE); status.setText("Checking file (MD5)…");
-        new Thread(() -> {
-            try {
-                String m = Ota.md5(f, done -> ui.post(() -> bar.setProgress((int) (done * 1000 / Math.max(1, f.length())))));
-                ui.post(() -> {
-                    bar.setVisibility(View.GONE);
-                    if (!m.equals(ota.md5)) { status.setText("MD5 mismatch — file is damaged. Download again."); f.delete(); action.setText("Download"); action.setEnabled(true); return; }
-                    confirmInstall(f);
-                });
-            } catch (Exception e) { ui.post(() -> { status.setText("Verify failed: " + e.getMessage()); action.setEnabled(true); }); }
-        }).start();
-    }
+        void verify() {
+            File f = file();
+            action.setEnabled(false); action.setText("Checking file (MD5)…"); bar.setVisibility(View.VISIBLE);
+            new Thread(() -> {
+                try {
+                    String m = Ota.md5(f, done -> ui.post(() -> bar.setProgress((int) (done * 1000 / Math.max(1, f.length())))));
+                    ui.post(() -> {
+                        bar.setVisibility(View.GONE); action.setEnabled(true);
+                        if (!m.equals(ota.md5)) { f.delete(); action.setText("File damaged — download again"); return; }
+                        action.setText("Verify & install"); confirmInstall();
+                    });
+                } catch (Exception e) { ui.post(() -> { action.setText("Verify failed — tap to retry"); action.setEnabled(true); }); }
+            }).start();
+        }
 
-    private void confirmInstall(File f) {
-        new AlertDialog.Builder(this).setTitle("Install v" + ota.version + "?")
-            .setMessage("The phone will reboot to recovery and install the update.\nYour current install options (root, apps) are kept. To change them, install the zip by hand from recovery.\n\nBack up first. This needs root.")
-            .setPositiveButton("Reboot & install", (d, w) -> install(f))
-            .setNegativeButton("Later", (d, w) -> { status.setText("Downloaded and verified. Install any time."); action.setText("Verify & install"); action.setEnabled(true); })
-            .show();
-    }
+        void confirmInstall() {
+            String msg = ota.kernel
+                ? "The phone will reboot to recovery, flash " + ota.name + " " + ota.version + " and boot back up.\nYour ROM, apps and settings are not touched.\n\nThis needs root."
+                : "The phone will reboot to recovery and install the update.\nYour current install options (root, apps) are kept. To change them, install the zip by hand from recovery.\n\nBack up first. This needs root.";
+            new AlertDialog.Builder(MainActivity.this).setTitle("Install " + ota.label() + "?").setMessage(msg)
+                .setPositiveButton("Reboot & install", (d, w) -> install())
+                .setNegativeButton("Later", null).show();
+        }
 
-    private void install(File f) {
-        // TWRP-based recoveries (SHRP, OrangeFox, PBRP) read OpenRecoveryScript on boot
-        String path = "/sdcard/Android/data/" + getPackageName() + "/files/" + f.getName();
-        // ur_ota flag: installer skips the AROMA menu and reuses the saved install options
-        String cmd = "mkdir -p /cache/recovery && echo 'install " + path + "' > /cache/recovery/openrecoveryscript && echo 1 > /cache/recovery/ur_ota && (cp -f /data/ur_choices /cache/ur_choices 2>/dev/null; true) && sync && reboot recovery";
-        status.setText("Rebooting to recovery…");
-        new Thread(() -> {
-            int rc = Ota.su(cmd);
-            if (rc != 0) ui.post(() -> { status.setText("Root was denied (" + rc + ").\nAllow UR Updater in your root manager, or flash manually:\n" + path); action.setEnabled(true); });
-        }).start();
+        void install() {
+            // TWRP-based recoveries (SHRP, OrangeFox, PBRP) read OpenRecoveryScript on boot
+            String path = "/sdcard/Android/data/" + getPackageName() + "/files/" + file().getName();
+            String ors = "mkdir -p /cache/recovery && echo 'install " + path + "' > /cache/recovery/openrecoveryscript";
+            // ROM only: ur_ota flag makes the installer skip AROMA and reuse saved options.
+            // Kernel: make sure no stale flag is left that would affect a later manual ROM flash.
+            String cmd = ota.kernel
+                ? ors + " && rm -f /cache/recovery/ur_ota && sync && reboot recovery"
+                : ors + " && echo 1 > /cache/recovery/ur_ota && (cp -f /data/ur_choices /cache/ur_choices 2>/dev/null; true) && sync && reboot recovery";
+            action.setEnabled(false); action.setText("Rebooting to recovery…");
+            new Thread(() -> {
+                int rc = Ota.su(cmd);
+                if (rc != 0) ui.post(() -> { action.setText("Root denied (" + rc + ") — tap to retry"); action.setEnabled(true);
+                    Toast.makeText(MainActivity.this, "Allow Ultimate ROM in your root manager, or flash by hand:\n" + path, Toast.LENGTH_LONG).show(); });
+            }).start();
+        }
     }
 
     /** Ultimate Settings section: animation speed, CPU profile, memory profile. */

@@ -14,6 +14,10 @@ public class Ota {
     public String version, date, patch, url, md5, changelog, file;
     public int versionCode; public long size;
 
+    /** Kernel entries: id (variant tag in uname, e.g. "KSU"; "" = main build), name for the card. */
+    public boolean kernel; public String id = "", name = "";
+    public java.util.List<Ota> kernels = new java.util.ArrayList<>();   // on the ROM entry: "kernels" in update.json
+
     public static Ota fetch() throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(JSON_URL + "?t=" + System.currentTimeMillis()).openConnection();
         c.setConnectTimeout(15000); c.setReadTimeout(15000);
@@ -28,21 +32,41 @@ public class Ota {
         o.url = j.getString("url"); o.md5 = j.getString("md5").toLowerCase();
         o.size = j.optLong("size"); o.changelog = j.optString("changelog");
         o.file = j.optString("filename", "Ultimate_Rom_" + o.version + ".zip");
+        org.json.JSONArray ks = j.optJSONArray("kernels");
+        for (int n = 0; ks != null && n < ks.length(); n++) {
+            JSONObject k = ks.getJSONObject(n);
+            Ota x = new Ota(); x.kernel = true;
+            x.id = k.optString("id", ""); x.name = k.optString("name", "Ultimate Kernel");
+            x.version = k.getString("version");               // build date, e.g. 20261130
+            x.versionCode = Integer.parseInt(x.version.replaceAll("\\D", ""));
+            x.date = k.optString("date"); x.url = k.getString("url"); x.md5 = k.getString("md5").toLowerCase();
+            x.size = k.optLong("size"); x.changelog = k.optString("changelog");
+            x.file = k.optString("filename", "Ultimate_Kernel_A50_" + (x.id.isEmpty() ? "" : x.id + "_") + x.version + ".zip");
+            o.kernels.add(x);
+        }
         return o;
     }
 
-    /** Installed ROM version from build.prop (ro.ur.versioncode / ro.ur.version). */
-    public static String prop(String k) {
-        try {
-            // android.os.SystemProperties is hidden; read it by reflection (no process spawn)
-            Class<?> sp = Class.forName("android.os.SystemProperties");
-            String v = (String) sp.getMethod("get", String.class).invoke(null, k);
-            return v == null ? "" : v.trim();
-        } catch (Exception e) { return ""; }
+    /** Running kernel from uname: "... Ultimate Kernel A50 [TAG ]20261126". null if not an Ultimate Kernel. */
+    private static final java.util.regex.Pattern KREL =
+        java.util.regex.Pattern.compile("Ultimate Kernel A50 (?:([A-Za-z0-9_]+) )?(\\d{8})");
+    public static String runningKernelId() {
+        java.util.regex.Matcher m = KREL.matcher(String.valueOf(System.getProperty("os.version")));
+        return m.find() ? (m.group(1) == null ? "" : m.group(1)) : null;
     }
-    public static int installedCode() {
-        try { return Integer.parseInt(prop("ro.ur.versioncode")); } catch (Exception e) { return 0; }
+    public static int runningKernelDate() {
+        java.util.regex.Matcher m = KREL.matcher(String.valueOf(System.getProperty("os.version")));
+        return m.find() ? Integer.parseInt(m.group(2)) : 0;
     }
+
+    /** This kernel is the one running (same variant tag). */
+    public boolean isRunning() { return kernel && id.equalsIgnoreCase(String.valueOf(runningKernelId())); }
+    /** Update available: ROM newer than installed, or the running kernel variant has a newer build. */
+    public boolean isNewer() {
+        if (!kernel) return versionCode > installedCode();
+        return isRunning() && versionCode > runningKernelDate();
+    }
+    public String label() { return kernel ? name + " " + version : "Ultimate ROM v" + version; }
 
     public static String md5(File f, java.util.function.LongConsumer progress) throws Exception {
         MessageDigest d = MessageDigest.getInstance("MD5");

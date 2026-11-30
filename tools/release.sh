@@ -21,6 +21,8 @@ v, c, patch, fn, md5, size, log = sys.argv[1:]
 j = {"version": v, "versionCode": int(c), "date": datetime.date.today().isoformat(), "security_patch": patch,
      "filename": fn, "url": "https://www.revenuerocketpro.com/rom/" + fn, "md5": md5, "size": int(size),
      "changelog": " ".join(l.strip() for l in open(log) if l.strip())}
+try: j["kernels"] = json.load(open("ota/update.json")).get("kernels", [])   # keep kernel entries
+except Exception: pass
 json.dump(j, open("ota/update.json", "w"), indent=2); open("ota/update.json", "a").write("\n")
 PY
 git add ota/update.json && git commit -qm "ota: v$V" && git push -q
