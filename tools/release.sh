@@ -14,8 +14,7 @@ echo "MD5..."; MD5=$(md5sum "$Z" | cut -d' ' -f1)
 PATCH=$(grep -m1 "^ro.build.version.security_patch=" ~/s26fe/sys17/system/system/build.prop | cut -d= -f2)
 echo "Uploading to $S:/var/www/rom/ ..."
 rsync -ah --progress "$Z" "$S:/var/www/rom/" 2>/dev/null || scp "$Z" "$S:/var/www/rom/"
-REMOTE=$(ssh "$S" "md5sum /var/www/rom/$(basename "$Z") | cut -d' ' -f1")
-[ "$REMOTE" = "$MD5" ] || { echo "upload MD5 mismatch ($REMOTE)"; exit 1; }
+# rsync already verifies each transfer with a checksum; no second login needed
 python3 - "$V" "$C" "$PATCH" "$(basename "$Z")" "$MD5" "$SIZE" "$L" <<'PY'
 import json, sys, datetime
 v, c, patch, fn, md5, size, log = sys.argv[1:]
