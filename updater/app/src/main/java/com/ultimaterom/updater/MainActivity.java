@@ -24,7 +24,7 @@ public class MainActivity extends Activity {
         LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL);
         l.setBackgroundColor(0xFF121212);
         int pad = (int) (20 * getResources().getDisplayMetrics().density); l.setPadding(pad, pad * 2, pad, pad);
-        TextView title = new TextView(this); title.setText("Ultimate ROM updates"); title.setTextSize(24);
+        TextView title = new TextView(this); title.setText("Ultimate ROM"); title.setTextSize(24);
         TextView cur = new TextView(this); cur.setTextSize(15);
         cur.setText("Installed: …");
         new Thread(() -> { String t = "Installed: v" + Ota.prop("ro.ur.version") + "  •  security patch " + Ota.prop("ro.build.version.security_patch");
@@ -34,9 +34,11 @@ public class MainActivity extends Activity {
         action = new Button(this); action.setText("Check for updates"); action.setOnClickListener(v -> onAction());
         for (TextView t : new TextView[]{title, cur, status}) t.setTextColor(0xFFEEEEEE);
         action.setTextColor(0xFF000000); action.setBackgroundColor(0xFF64B5F6);
-        ScrollView sv = new ScrollView(this); sv.addView(status);
-        l.addView(title); l.addView(cur); l.addView(bar); l.addView(action); l.addView(sv);
-        setContentView(l);
+        
+        l.addView(title); l.addView(cur); l.addView(bar); l.addView(action); l.addView(status);
+        addTweaks(l, pad);
+        ScrollView root = new ScrollView(this); root.setBackgroundColor(0xFF121212); root.addView(l);
+        setContentView(root);
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         ui.post(() -> { try { CheckJob.schedule(this); } catch (Exception ignored) {} check(); });
     }
@@ -153,5 +155,36 @@ public class MainActivity extends Activity {
             int rc = Ota.su(cmd);
             if (rc != 0) ui.post(() -> { status.setText("Root was denied (" + rc + ").\nAllow UR Updater in your root manager, or flash manually:\n" + path); action.setEnabled(true); });
         }).start();
+    }
+
+    /** Ultimate Settings section: animation speed, CPU profile, memory profile. */
+    private void addTweaks(LinearLayout l, int pad) {
+        TextView h = new TextView(this); h.setText("Ultimate Settings"); h.setTextSize(22); h.setTextColor(0xFFEEEEEE);
+        h.setPadding(0, pad * 2, 0, pad / 2); l.addView(h);
+        addChoice(l, "Animation speed", Tweaks.ANIM, "anim", 1, i -> Tweaks.animCmd(i));
+        addChoice(l, "CPU profile", Tweaks.CPU, "cpu", 1, i -> Tweaks.cpuCmd(i));
+        addChoice(l, "Memory profile", Tweaks.MEM, "mem", 1, i -> Tweaks.memCmd(i));
+        TextView n = new TextView(this); n.setTextColor(0xFF999999); n.setTextSize(13); n.setPadding(0, pad, 0, 0);
+        n.setText("Changes apply right away (root needed) and are re-applied after every reboot.");
+        l.addView(n);
+    }
+
+    private void addChoice(LinearLayout l, String label, String[] items, String key, int def, java.util.function.IntFunction<String> cmd) {
+        TextView t = new TextView(this); t.setText(label); t.setTextColor(0xFFBBBBBB); t.setTextSize(15);
+        t.setPadding(0, 24, 0, 4); l.addView(t);
+        RadioGroup g = new RadioGroup(this); g.setOrientation(RadioGroup.HORIZONTAL);
+        int sel = Tweaks.prefs(this).getInt(key, def);
+        for (int i = 0; i < items.length; i++) {
+            RadioButton r = new RadioButton(this); r.setText(items[i]); r.setTextColor(0xFFEEEEEE); r.setId(1000 + i);
+            g.addView(r); if (i == sel) r.setChecked(true);
+        }
+        g.setOnCheckedChangeListener((grp, id) -> {
+            int i = id - 1000; Tweaks.prefs(this).edit().putInt(key, i).apply();
+            new Thread(() -> {
+                int rc = Ota.su(cmd.apply(i));
+                ui.post(() -> Toast.makeText(this, rc == 0 ? label + ": " + items[i] : "Root denied - allow Ultimate ROM in your root manager", Toast.LENGTH_SHORT).show());
+            }).start();
+        });
+        l.addView(g);
     }
 }
