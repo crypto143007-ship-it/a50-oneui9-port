@@ -44,7 +44,7 @@ public class MainActivity extends Activity {
     private void onAction() {
         if (ota == null || ota.versionCode <= Ota.installedCode()) { check(); return; }
         File f = zipFile();
-        if (f.exists() && f.length() == ota.size) verify(f); else download(f);
+        if (complete(f)) verify(f); else download(f);
     }
 
     private void check() {
@@ -63,29 +63,59 @@ public class MainActivity extends Activity {
         if (o.versionCode > Ota.installedCode()) {
             status.setText("New version v" + o.version + " (" + o.date + ")\nSecurity patch: " + o.patch +
                 "\nSize: " + (o.size / 1048576) + " MB\n\n" + o.changelog);
-            action.setText(zipFile().exists() ? "Verify & install" : "Download");
+            int st = dlStatus();
+            if (st == DownloadManager.STATUS_RUNNING || st == DownloadManager.STATUS_PENDING || st == DownloadManager.STATUS_PAUSED) {
+                watch(zipFile());                       // download still going: show its progress again
+            } else {
+                action.setText(complete(zipFile()) ? "Verify & install" : "Download");
+            }
         } else {
             status.setText("You're up to date.");
             action.setText("Check again");
         }
     }
 
-    private void download(File f) {
-        if (f.exists()) f.delete();
+    private SharedPreferences prefs() { return getSharedPreferences("ota", MODE_PRIVATE); }
+    private boolean complete(File f) { return ota != null && ota.size > 0 && f.exists() && f.length() == ota.size; }
+    private int dlStatus() {
+        long id = prefs().getLong("dl", -1); if (id < 0) return -1;
         DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
+            return (c != null && c.moveToFirst()) ? c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) : -1;
+        }
+    }
+
+    private void download(File f) {
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        long old = prefs().getLong("dl", -1); if (old >= 0) dm.remove(old);   // never two downloads into one file
+        if (f.exists()) f.delete();
         DownloadManager.Request r = new DownloadManager.Request(Uri.parse(ota.url))
             .setTitle("Ultimate ROM v" + ota.version).setDestinationInExternalFilesDir(this, null, f.getName())
             .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-        dlId = dm.enqueue(r);
+        prefs().edit().putLong("dl", dm.enqueue(r)).apply();
+        watch(f);
+    }
+
+    /** Follow the saved download until it finishes (also after leaving and reopening the app). */
+    private void watch(File f) {
+        DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
+        long id = prefs().getLong("dl", -1);
         action.setEnabled(false); bar.setVisibility(View.VISIBLE); status.setText("Downloading v" + ota.version + "…");
         ui.post(new Runnable() { public void run() {
-            Cursor c = dm.query(new DownloadManager.Query().setFilterById(dlId));
-            if (c != null && c.moveToFirst()) {
-                long got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                int st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)); c.close();
-                if (ota.size > 0) bar.setProgress((int) (got * 1000 / ota.size));
-                if (st == DownloadManager.STATUS_SUCCESSFUL) { verify(f); return; }
-                if (st == DownloadManager.STATUS_FAILED) { status.setText("Download failed. Try again."); action.setEnabled(true); action.setText("Download"); bar.setVisibility(View.GONE); return; }
+            if (isFinishing() || isDestroyed()) return;
+            int st = -1; long got = 0;
+            try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
+                if (c != null && c.moveToFirst()) {
+                    got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
+                    st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
+                }
+            }
+            if (ota.size > 0) bar.setProgress((int) (got * 1000 / ota.size));
+            if (st == DownloadManager.STATUS_SUCCESSFUL && complete(f)) { prefs().edit().remove("dl").apply(); verify(f); return; }
+            if (st == DownloadManager.STATUS_FAILED || st == -1 || (st == DownloadManager.STATUS_SUCCESSFUL && !complete(f))) {
+                prefs().edit().remove("dl").apply();
+                status.setText("Download failed or incomplete. Tap to try again."); action.setText("Download");
+                action.setEnabled(true); bar.setVisibility(View.GONE); return;
             }
             ui.postDelayed(this, 1000);
         }});
