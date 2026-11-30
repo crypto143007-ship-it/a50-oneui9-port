@@ -167,6 +167,31 @@ public class MainActivity extends Activity {
         TextView n = new TextView(this); n.setTextColor(0xFF999999); n.setTextSize(13); n.setPadding(0, pad, 0, 0);
         n.setText("Changes apply right away (root needed) and are re-applied after every reboot.");
         l.addView(n);
+
+        Button br = new Button(this); br.setText("Send bug report"); br.setTextColor(0xFF000000); br.setBackgroundColor(0xFFFFB74D);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = pad * 2; br.setLayoutParams(lp);
+        br.setOnClickListener(v -> askBugReport());
+        l.addView(br);
+    }
+
+    private void askBugReport() {
+        EditText e = new EditText(this); e.setHint("What went wrong? What were you doing?"); e.setMinLines(3);
+        new AlertDialog.Builder(this).setTitle("Send bug report")
+            .setMessage("Sends recent system logs and ROM info to the Ultimate ROM developer. "
+                + "Emails, phone numbers, IMEI and Wi-Fi names are removed first, but logs can still contain app names and other details. Only send if you're OK with that.")
+            .setView(e)
+            .setPositiveButton("Send", (d, w) -> {
+                String note = e.getText().toString();
+                Toast.makeText(this, "Collecting logs…", Toast.LENGTH_SHORT).show();
+                new Thread(() -> {
+                    String msg;
+                    try { msg = "Report sent! Your report ID: " + BugReport.run(this, note) + "\nPost this ID in the Telegram group with your bug."; }
+                    catch (Exception ex) { msg = "Could not send report: " + ex.getMessage(); }
+                    String m = msg;
+                    ui.post(() -> new AlertDialog.Builder(this).setTitle("Bug report").setMessage(m).setPositiveButton("OK", null).show());
+                }).start();
+            })
+            .setNegativeButton("Cancel", null).show();
     }
 
     private void addChoice(LinearLayout l, String label, String[] items, String key, int def, java.util.function.IntFunction<String> cmd) {
