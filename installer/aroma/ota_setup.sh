@@ -9,7 +9,7 @@ s = open(ub).read()
 if 'ur_ota' not in s:
     anchor = 'if [ "$BOOTMODE" = "true" ]; then'
     add = '''# Ultimate ROM: OTA from UR Updater -> no AROMA menu, reuse saved options
-if [ -f /cache/recovery/ur_ota ] && [ -f /cache/ur_choices ]; then
+if [ -f /cache/recovery/ur_ota ] && { [ -f /cache/ur_choices ] || [ -f /data/ur_choices ]; }; then
   rm -f /cache/recovery/ur_ota
   ui_print "- UR Updater: installing update with your saved options"
   export UR_OTA=1
@@ -19,9 +19,9 @@ fi
     assert anchor in s; s = s.replace(anchor, add + anchor, 1); open(ub, 'w').write(s); print("update-binary patched")
 t = open(us).read()
 old = 'if [ -f /tmp/aroma/ur.prop ]; then\n'
-new = '''if [ "$UR_OTA" = 1 ] && [ -f /cache/ur_choices ]; then
+new = '''if [ "$UR_OTA" = 1 ] && { [ -f /cache/ur_choices ] || [ -f /data/ur_choices ]; }; then
     # Update from UR Updater: keep the options from the last install
-    cp /cache/ur_choices /tmp/ur_choices
+    cp /cache/ur_choices /tmp/ur_choices 2>/dev/null || cp /data/ur_choices /tmp/ur_choices
     ui_print "  OTA update: using your saved install options"
 elif [ -f /tmp/aroma/ur.prop ]; then
 '''

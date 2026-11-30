@@ -149,7 +149,7 @@ public class MainActivity extends Activity {
         // TWRP-based recoveries (SHRP, OrangeFox, PBRP) read OpenRecoveryScript on boot
         String path = "/sdcard/Android/data/" + getPackageName() + "/files/" + f.getName();
         // ur_ota flag: installer skips the AROMA menu and reuses the saved install options
-        String cmd = "mkdir -p /cache/recovery && echo 'install " + path + "' > /cache/recovery/openrecoveryscript && echo 1 > /cache/recovery/ur_ota && sync && reboot recovery";
+        String cmd = "mkdir -p /cache/recovery && echo 'install " + path + "' > /cache/recovery/openrecoveryscript && echo 1 > /cache/recovery/ur_ota && (cp -f /data/ur_choices /cache/ur_choices 2>/dev/null; true) && sync && reboot recovery";
         status.setText("Rebooting to recovery…");
         new Thread(() -> {
             int rc = Ota.su(cmd);

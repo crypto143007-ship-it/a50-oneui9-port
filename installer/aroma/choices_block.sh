@@ -1,7 +1,7 @@
 rm -f /tmp/ur_choices
-if [ "$UR_OTA" = 1 ] && [ -f /cache/ur_choices ]; then
+if [ "$UR_OTA" = 1 ] && { [ -f /cache/ur_choices ] || [ -f /data/ur_choices ]; }; then
     # Update from UR Updater: keep the options from the last install
-    cp /cache/ur_choices /tmp/ur_choices
+    cp /cache/ur_choices /tmp/ur_choices 2>/dev/null || cp /data/ur_choices /tmp/ur_choices
     ui_print "  OTA update: using your saved install options"
 elif [ -f /tmp/aroma/ur.prop ]; then
     # Touch choices from AROMA-Next
