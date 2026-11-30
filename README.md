@@ -7,6 +7,10 @@ to the Galaxy A50 (Exynos 9610, Mali-G72), running on the 4.14 **Ultimate Kernel
 (A505F/A505G), Galaxy M21 (M215F, modem) and Galaxy S26 FE (S741B), plus A51 camera framework —
 and hash-verified file by file (`tools/vprove2.sh`). No files from other custom ROMs.
 
+**v2.2** ([download](https://www.revenuerocketpro.com/rom) · [Drive](https://drive.google.com/file/d/1N0VgxXIKCehcHYEJ8fSbXhVG-uOEj8l7/view?usp=sharing), MD5 `6ac40af5edaa633f5ebcb1a5ab83f0ef`):
+Ultimate ROM app (OTA updates, Ultimate Settings, bug reports), call recording + CSC features, memory/multitask tweaks,
+little-core background scheduling, extra floating features, language-reset fix. Details in [PATCHES.md](PATCHES.md).
+
 **v2.1** ([download](https://drive.google.com/file/d/1GMFVW64Ii0dZPJ7IhenviOEzeaKWfdvl/view?usp=sharing), MD5 `c21f5a944e31f2f44a2083152878b3d8`):
 AROMA-Next touch installer, S26 FE CSC on the A50 (fixes the idle-heat carrier loop), A50 hardware floating features,
 per-app Google choices. Details in [PATCHES.md](PATCHES.md).
@@ -162,6 +166,7 @@ New files need fs_config + file_contexts entries (`tools/addcfg.py <subdir>`); b
 - Keep a known-good image set before every experiment.
 
 ## Changelog
+- v2.2: Ultimate ROM app (OTA updater with saved install options, Ultimate Settings, one-tap bug report), call recording and CSC features, memory/multitask tweaks (credit lecilo2605), background tasks on little cores, 0.75x animations, extra floating features from the A20 file, fixed language reset after reboot
 - v2.1: AROMA-Next touch installer, individual Google app choices, CSC fix (idle heat / quick panel lag from carrier-feature loop; big cores 65 C -> 38 C), CSC language follows SIM (English without SIM), A50 floating features (60 Hz, no wireless charging, A50 FCC ID / charger rating, no punch-hole VI)
 - v2.0: vendor rebuilt from official Samsung firmware (M21 modem, A505F BT, A505G TEE), SIM manager dual-SIM fix, Play sign-in / Chrome fingerprint fix, installer root-choice fix, new boot logo
 - v1.5.x: stock camera vendor stack, root choice at install (SukiSU / KernelSU / APatch), kernel v3.0
