@@ -5,8 +5,8 @@ S=~/s26fe/sys17/system/system; D=$S/etc/ur_csc; M=~/csc_merged
 rm -rf $D && mkdir -p $D/prism
 cp -a $M/optics $D/
 cp -a $M/prism/etc $M/prism/media $D/prism/
-# language follows the SIM; no SIM -> English (US)
-grep -rlE "<DefLanguage>" $D | xargs sed -i -E 's|<DefLanguage>[^<]*<|<DefLanguage>automatic<|; s|<DefLanguageNoSIM>[^<]*<|<DefLanguageNoSIM>en_US<|'
+# fixed English default (automatic re-applied the SIM language every boot)
+grep -rlE "<DefLanguage>" $D | xargs sed -i -E 's|<DefLanguage>[^<]*<|<DefLanguage>en_US<|; s|<DefLanguageNoSIM>[^<]*<|<DefLanguageNoSIM>en_US<|'
 cat > $S/etc/init/ur_csc.rc <<'RC'
 # Ultimate ROM: S26 FE CSC (OWO + OXM, EUX fallback). The A50 has no optics/prism partitions.
 on post-fs-data

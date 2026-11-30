@@ -161,3 +161,4 @@ S26 FE hardware values left in system floating_feature.xml, now set for the A50 
 - DHA limits must be set in the VENDOR build.prop (vendor loads after system and overrides it): ro.slmk.dha_cached_max 10->40, dha_empty_max 20->24, 2nd.dha_cached_max 18->40, 2nd.dha_empty_max 30 (unchanged). Kept stock dha_cached_min 3, dha_empty_min 8, dha_th_rate 3.5.
 - v2.3: cpusets background/system-background 0-7 -> 0-3, midground -> 0-5 (ur_perf.rc). Quick panel jank unchanged by: blur off, CPU min 1.456 GHz, cpusets, speed-compiled SystemUI, FRAME_SPLIT_COUNT 0 (worse/noise). Next: Perfetto trace of SystemUI main thread.
 - Default animation scale 0.75 on first boot (ur_firstboot.sh).
+- v2.2: CSC DefLanguage automatic -> en_US. 'automatic' re-applied the SIM-country language on every boot (Persian user on XXV CSC + Irancell SIM was reset to English each reboot).
