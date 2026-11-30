@@ -28,3 +28,10 @@ on property:sys.boot_completed=1
 RC
 python3 ~/addcfg.py etc/init/ur_perf.rc
 grep -c "^ro\.\(slmk\|config\|sys.fw\)" $B; cat $R | grep -c write
+
+# v2.3: background work on the little cores (stock Exynos 9610 layout; was 0-7 on the port)
+grep -q "cpuset/background" $R || cat >> $R <<'RC'
+    write /dev/cpuset/background/cpus 0-3
+    write /dev/cpuset/system-background/cpus 0-3
+    write /dev/cpuset/midground/cpus 0-5
+RC
