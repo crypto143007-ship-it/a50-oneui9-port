@@ -137,7 +137,7 @@ public class MainActivity extends Activity {
 
     private void confirmInstall(File f) {
         new AlertDialog.Builder(this).setTitle("Install v" + ota.version + "?")
-            .setMessage("The phone will reboot to recovery and install the update.\nYou'll pick your install options (root, apps) in the installer as usual.\n\nBack up first. This needs root.")
+            .setMessage("The phone will reboot to recovery and install the update.\nYour current install options (root, apps) are kept. To change them, install the zip by hand from recovery.\n\nBack up first. This needs root.")
             .setPositiveButton("Reboot & install", (d, w) -> install(f))
             .setNegativeButton("Later", (d, w) -> { status.setText("Downloaded and verified. Install any time."); action.setText("Verify & install"); action.setEnabled(true); })
             .show();
@@ -146,7 +146,8 @@ public class MainActivity extends Activity {
     private void install(File f) {
         // TWRP-based recoveries (SHRP, OrangeFox, PBRP) read OpenRecoveryScript on boot
         String path = "/sdcard/Android/data/" + getPackageName() + "/files/" + f.getName();
-        String cmd = "mkdir -p /cache/recovery && echo 'install " + path + "' > /cache/recovery/openrecoveryscript && sync && reboot recovery";
+        // ur_ota flag: installer skips the AROMA menu and reuses the saved install options
+        String cmd = "mkdir -p /cache/recovery && echo 'install " + path + "' > /cache/recovery/openrecoveryscript && echo 1 > /cache/recovery/ur_ota && sync && reboot recovery";
         status.setText("Rebooting to recovery…");
         new Thread(() -> {
             int rc = Ota.su(cmd);
