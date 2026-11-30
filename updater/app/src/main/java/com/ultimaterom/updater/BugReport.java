@@ -15,7 +15,7 @@ public class BugReport {
     static String run(Context c, String note) throws Exception {
         File f = new File(c.getCacheDir(), "br.txt");
         String p = f.getAbsolutePath();
-        String cmd = "( echo '== note'; cat " + p + ".note 2>/dev/null; "
+        String cmd = "( echo '== note'; cat " + p + ".note 2>/dev/null; echo; "
             + "echo '== rom'; getprop ro.ur.version; getprop ro.build.version.security_patch; uname -a; "
             + "echo '== choices'; cat /cache/ur_choices 2>/dev/null; "
             + "echo '== firstboot'; head -40 /data/local/tmp/ur_firstboot.log 2>/dev/null; "
@@ -33,7 +33,7 @@ public class BugReport {
             while ((l = r.readLine()) != null) {
                 l = l.replaceAll("[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}", "<email>")
                      .replaceAll("\\b\\d{15}\\b", "<imei>")
-                     .replaceAll("\\+?\\d[\\d -]{8,}\\d", "<number>")
+                     .replaceAll("(?<![\\w.:/-])\\+?\\d{10,13}(?![\\w.:/-])", "<number>")
                      .replaceAll("(?i)ssid[=:]\\s*\"?[^\",}\\s]+", "ssid=<hidden>");
                 sb.append(l).append('\n');
             }
