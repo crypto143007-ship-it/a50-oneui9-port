@@ -29,3 +29,6 @@ O=/system/etc/preinst_opt
 [ "$shelter" != 0 ] && echo "install Shelter: $(pm install -r $O/Shelter.apk 2>&1)" >> $L
 [ "$apatch" != 0 ]  && echo "install APatch: $(pm install -r $O/APatch.apk 2>&1)" >> $L
 touch $M
+
+# snappier default animations (user can change in Developer options)
+for k in window_animation_scale transition_animation_scale animator_duration_scale; do settings put global $k 0.75; done
