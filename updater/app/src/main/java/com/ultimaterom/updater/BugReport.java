@@ -42,11 +42,30 @@ public class BugReport {
         ByteArrayOutputStream bo = new ByteArrayOutputStream();
         try (GZIPOutputStream gz = new GZIPOutputStream(bo)) { gz.write(sb.toString().getBytes(StandardCharsets.UTF_8)); }
 
+        try {
+            return upload(bo.toByteArray());
+        } catch (Exception up) {
+            // server unreachable (DNS filter, no internet...) -> save so the user can send it in Telegram
+            String name = "UltimateROM_report_" + new java.text.SimpleDateFormat("MMdd_HHmm", java.util.Locale.US).format(new java.util.Date()) + ".txt.gz";
+            String out = "/sdcard/Download/" + name;
+            File tmp = new File(c.getCacheDir(), name);
+            try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(bo.toByteArray()); }
+            tmp.setReadable(true, false);
+            if (Ota.su("cp " + tmp.getAbsolutePath() + " " + out + " && chmod 666 " + out) == 0) {
+                tmp.delete();
+                throw new Exception("couldn't reach the server (" + up.getMessage() + ").\n\nThe report was saved to Download/" + name
+                    + " - please send that file in the Telegram group.");
+            }
+            throw up;
+        }
+    }
+
+    private static String upload(byte[] gz) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(URL_REPORT).openConnection();
         h.setRequestMethod("POST"); h.setDoOutput(true); h.setConnectTimeout(20000); h.setReadTimeout(60000);
         h.setRequestProperty("Content-Type", "application/gzip");
         h.setRequestProperty("User-Agent", "UltimateROM/" + Ota.prop("ro.ur.version") + " " + Build.MODEL);
-        try (OutputStream o = h.getOutputStream()) { o.write(bo.toByteArray()); }
+        try (OutputStream o = h.getOutputStream()) { o.write(gz); }
         int code = h.getResponseCode();
         InputStream in = code < 400 ? h.getInputStream() : h.getErrorStream();
         String body = new BufferedReader(new InputStreamReader(in)).readLine();
