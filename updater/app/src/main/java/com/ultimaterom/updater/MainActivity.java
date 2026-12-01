@@ -66,6 +66,11 @@ public class MainActivity extends Activity {
             h.setPadding(0, pad * 2, 0, 0); cards.addView(h);
             for (Ota k : o.kernels) { new Card(k); any |= k.isNewer(); }
         }
+        if (!o.recoveries.isEmpty()) {
+            TextView h = new TextView(this); h.setText("Recoveries"); h.setTextSize(20); h.setTextColor(0xFFEEEEEE);
+            h.setPadding(0, pad * 2, 0, 0); cards.addView(h);
+            for (Ota r : o.recoveries) new Card(r);
+        }
         status.setText(any ? "Update available." : "You're up to date.");
     }
 
@@ -77,14 +82,17 @@ public class MainActivity extends Activity {
         final String key;   // DownloadManager id pref, one per entry
 
         Card(Ota o) {
-            ota = o; key = o.kernel ? "dl_k_" + o.id : "dl";
+            ota = o; key = o.kernel ? "dl_k_" + o.id : o.recovery ? "dl_r_" + o.id : "dl";
             TextView name = new TextView(MainActivity.this); name.setTextSize(17); name.setTextColor(0xFFEEEEEE);
             name.setPadding(0, pad, 0, 0);
             info = new TextView(MainActivity.this); info.setTextSize(14); info.setTextColor(0xFFBBBBBB);
             bar = new ProgressBar(MainActivity.this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE);
             action = button("Download", 0xFF81C784); action.setOnClickListener(v -> onAction());
             String size = (o.size / 1048576) + " MB";
-            if (o.kernel) {
+            if (o.recovery) {
+                name.setText(o.name);
+                info.setText("Version " + o.version + "  •  " + size + "\n" + o.changelog);
+            } else if (o.kernel) {
                 name.setText(o.name + (o.isRunning() ? "  (installed)" : ""));
                 String head = o.isNewer() ? "New build " + o.version : o.isRunning() && o.versionCode <= Ota.runningKernelDate() ? "Up to date (" + o.version + ")" : "Build " + o.version;
                 info.setText(head + "  •  " + size + "\n" + o.changelog);
@@ -95,7 +103,8 @@ public class MainActivity extends Activity {
             }
             cards.addView(name); cards.addView(info); cards.addView(bar);
             // ROM: button only when newer. Kernels: always offered (switch variant / reinstall), labelled accordingly.
-            if (!o.kernel && !o.isNewer()) return;
+            if (o.recovery) { action.setText("Install this recovery"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
+            else if (!o.kernel && !o.isNewer()) return;
             if (o.kernel && !o.isNewer()) { action.setText(o.isRunning() ? "Reinstall" : "Install this kernel"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
             cards.addView(action);
             int st = dlStatus();
@@ -166,7 +175,9 @@ public class MainActivity extends Activity {
         }
 
         void confirmInstall() {
-            String msg = ota.kernel
+            String msg = ota.recovery
+                ? "The phone will reboot to your current recovery and flash " + ota.name + " " + ota.version + ".\nIt replaces your recovery. Your ROM, apps and settings are not touched.\n\nThis needs root."
+                : ota.kernel
                 ? "The phone will reboot to recovery, flash " + ota.name + " " + ota.version + " and boot back up.\nYour ROM, apps and settings are not touched.\n\nThis needs root."
                 : "The phone will reboot to recovery and install the update.\nYour current install options (root, apps) are kept. To change them, install the zip by hand from recovery.\n\nBack up first. This needs root.";
             new AlertDialog.Builder(MainActivity.this).setTitle("Install " + ota.label() + "?").setMessage(msg)
@@ -180,7 +191,7 @@ public class MainActivity extends Activity {
             String ors = "mkdir -p /cache/recovery && echo 'install " + path + "' > /cache/recovery/openrecoveryscript";
             // ROM only: ur_ota flag makes the installer skip AROMA and reuse saved options.
             // Kernel: make sure no stale flag is left that would affect a later manual ROM flash.
-            String cmd = ota.kernel
+            String cmd = ota.kernel || ota.recovery
                 ? ors + " && rm -f /cache/recovery/ur_ota && sync && reboot recovery"
                 : ors + " && echo 1 > /cache/recovery/ur_ota && (cp -f /data/ur_choices /cache/ur_choices 2>/dev/null; true) && sync && reboot recovery";
             action.setEnabled(false); action.setText("Rebooting to recovery…");

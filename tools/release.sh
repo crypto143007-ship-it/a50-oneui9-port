@@ -21,7 +21,10 @@ v, c, patch, fn, md5, size, log = sys.argv[1:]
 j = {"version": v, "versionCode": int(c), "date": datetime.date.today().isoformat(), "security_patch": patch,
      "filename": fn, "url": "https://www.revenuerocketpro.com/rom/" + fn, "md5": md5, "size": int(size),
      "changelog": " ".join(l.strip() for l in open(log) if l.strip())}
-try: j["kernels"] = json.load(open("ota/update.json")).get("kernels", [])   # keep kernel entries
+try:
+    old = json.load(open("ota/update.json"))
+    for k in ("kernels", "recoveries"):   # keep kernel and recovery entries
+        if k in old: j[k] = old[k]
 except Exception: pass
 json.dump(j, open("ota/update.json", "w"), indent=2); open("ota/update.json", "a").write("\n")
 PY

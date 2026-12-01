@@ -15,8 +15,9 @@ public class Ota {
     public int versionCode; public long size;
 
     /** Kernel entries: id (variant tag in uname, e.g. "KSU"; "" = main build), name for the card. */
-    public boolean kernel; public String id = "", name = "";
-    public java.util.List<Ota> kernels = new java.util.ArrayList<>();   // on the ROM entry: "kernels" in update.json
+    public boolean kernel, recovery; public String id = "", name = "";
+    public java.util.List<Ota> kernels = new java.util.ArrayList<>();     // on the ROM entry: "kernels" in update.json
+    public java.util.List<Ota> recoveries = new java.util.ArrayList<>();  // "recoveries" (flashable zips)
 
     public static Ota fetch() throws Exception {
         HttpURLConnection c = (HttpURLConnection) new URL(JSON_URL + "?t=" + System.currentTimeMillis()).openConnection();
@@ -44,6 +45,17 @@ public class Ota {
             x.file = k.optString("filename", "Ultimate_Kernel_A50_" + (x.id.isEmpty() ? "" : x.id + "_") + x.version + ".zip");
             o.kernels.add(x);
         }
+        org.json.JSONArray rs = j.optJSONArray("recoveries");
+        for (int n = 0; rs != null && n < rs.length(); n++) {
+            JSONObject r = rs.getJSONObject(n);
+            Ota x = new Ota(); x.recovery = true;
+            x.id = r.optString("id", ""); x.name = r.optString("name", "Recovery");
+            x.version = r.getString("version"); x.date = r.optString("date");
+            x.url = r.getString("url"); x.md5 = r.getString("md5").toLowerCase();
+            x.size = r.optLong("size"); x.changelog = r.optString("changelog");
+            x.file = r.optString("filename", "Recovery_A50_" + x.id + "_" + x.version + ".zip");
+            o.recoveries.add(x);
+        }
         return o;
     }
 
@@ -63,10 +75,11 @@ public class Ota {
     public boolean isRunning() { return kernel && id.equalsIgnoreCase(String.valueOf(runningKernelId())); }
     /** Update available: ROM newer than installed, or the running kernel variant has a newer build. */
     public boolean isNewer() {
+        if (recovery) return false;   // installed recovery can't be read from Android; offered, never nagged
         if (!kernel) return versionCode > installedCode();
         return isRunning() && versionCode > runningKernelDate();
     }
-    public String label() { return kernel ? name + " " + version : "Ultimate ROM v" + version; }
+    public String label() { return kernel || recovery ? name + " " + version : "Ultimate ROM v" + version; }
 
     public static String md5(File f, java.util.function.LongConsumer progress) throws Exception {
         MessageDigest d = MessageDigest.getInstance("MD5");
