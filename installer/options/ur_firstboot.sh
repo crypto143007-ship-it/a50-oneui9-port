@@ -39,7 +39,6 @@ rm_dir() {
 for a in /system/etc/preinst/*.apk; do echo "install $a: $(pm install -r --user 0 $a 2>&1)" >> $L; done
 O=/system/etc/preinst_opt
 [ "$opencam" != 0 ] && echo "install OpenCamera: $(pm install -r --user 0 $O/OpenCamera.apk 2>&1)" >> $L
-[ "$shelter" != 0 ] && echo "install Shelter: $(pm install -r --user 0 $O/Shelter.apk 2>&1)" >> $L
 [ "$apatch" != 0 ]  && echo "install APatch: $(pm install -r --user 0 $O/APatch.apk 2>&1)" >> $L
 touch $M
 

@@ -24,7 +24,6 @@ ur_ask "Bixby + Modes & Routines?" bixby
 ur_ask "Samsung Weather?" weather
 ur_ask "Samsung English voices (text-to-speech)?" voice
 ur_ask "Open Camera?" opencam
-ur_ask "Shelter (clone any app)?" shelter
 ur_ask "Samsung setup wizard on first boot?" setupwiz
 ur_ask "APatch (root manager)?" apatch
 ui_print " "
