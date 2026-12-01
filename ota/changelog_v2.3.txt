@@ -1,0 +1,9 @@
+Android 17 networking kernel: 4.19-level BPF backport (multi-program cgroup hooks, socket bind/connect/send/receive hooks, BTF) - netd and the BPF loader run Android's modern path, Data Saver works. All three kernels updated (APatch, KernelSU, SukiSU).
+Multitasking: full lecilo2605 A50 Balanced Multitask port - 128 background apps, no Chimera kills, tuned DHA/LMKD, cached-apps freezer off, applied after boot like the original module. ZRAM 3.75 GB.
+Samsung setup wizard is back as an install option (pick settings and review each privacy policy), plus Smart Switch.
+Secret codes work again: *#06# (IMEI) and *#0*# (hardware test menu).
+Battery information shows the real capacity (3900/4000 mAh) instead of 2 mAh.
+Install choices are kept after formatting data or wiping cache.
+Ultimate ROM app: kernel, recovery and root manager downloads; Dual apps for ANY app; downloads resume after a dropped connection.
+Shelter removed (Dual apps replaces it). The Ultimate ROM app no longer shows twice after updates.
+New download page with kernels, recoveries and root managers.

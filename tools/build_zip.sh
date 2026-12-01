@@ -12,6 +12,13 @@ sed -i "s/^ro.ur.version=.*/ro.ur.version=$VER/; s/^ro.ur.versioncode=.*/ro.ur.v
 grep -q '^ro.ur.versioncode=' $S/build.prop || printf 'ro.ur.version=%s\nro.ur.versioncode=%s\n' $VER $CODE >> $S/build.prop
 # newest Ultimate ROM app into the ROM
 [ -f "$R/updater/URUpdater.apk" ] && cp -f "$R/updater/URUpdater.apk" $S/etc/preinst/URUpdater.apk
+# kernels: newest boot.img of each root variant into the zip (main / KernelSU / SukiSU)
+for k in "$HOME/ukernels/out/main.boot.img:boot.img" "$HOME/ukernels/out/ksu.boot.img:boot_ksu.img" "$HOME/ukernels/out/sukisu.boot.img:boot_sukisu.img" \
+         "$HOME/mint14/out/boot.img:boot.img" "$HOME/mint14-ksu/out/boot.img:boot_ksu.img" "$HOME/ukernels/ultimate-a50/out/boot.img:boot.img" \
+         "$HOME/ukernels/kernelsu/out/boot.img:boot_ksu.img" "$HOME/ukernels/sukisu/out/boot.img:boot_sukisu.img"; do
+  s=${k%%:*}; d=$Z/${k##*:}
+  [ -f "$s" ] && [ "$s" -nt "$d" ] && cp -f "$s" "$d" && echo "kernel: $(basename $d) <- $s"
+done
 # installer files (updater-script, aroma-config, ur_firstboot.sh)
 bash "$R/tools/sync_installer.sh" > /dev/null
 # stray backup files in the tree break the image build (no fs_config entry)
