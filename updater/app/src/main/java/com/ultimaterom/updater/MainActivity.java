@@ -84,7 +84,7 @@ public class MainActivity extends Activity {
     /** One update entry (the ROM or a kernel): info text, progress bar, one action button. */
     private class Card {
         final Ota ota; final TextView info; final ProgressBar bar; final Button action;
-        final String key;   // DownloadManager id pref, one per entry
+        final String key;   // one download per entry (DownloadService key)
 
         Card(Ota o) {
             ota = o; key = o.kernel ? "dl_k_" + o.id : o.recovery ? "dl_r_" + o.id : o.manager ? "dl_m_" + o.id : "dl";
@@ -117,53 +117,43 @@ public class MainActivity extends Activity {
             else if (!o.kernel && !o.isNewer()) return;
             if (o.kernel && !o.isNewer()) { action.setText(o.isRunning() ? "Reinstall" : "Install this kernel"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
             cards.addView(action);
-            int st = dlStatus();
-            if (st == DownloadManager.STATUS_RUNNING || st == DownloadManager.STATUS_PENDING || st == DownloadManager.STATUS_PAUSED) watch();
+            if (DownloadService.active(key)) watch();
             else if (complete()) action.setText("Verify & install");
+            else if (DownloadService.part(file()).length() > 0 && ota.size > 0)
+                action.setText("Resume download (" + (DownloadService.part(file()).length() * 100 / ota.size) + "%)");
         }
 
         File file() { return new File(getExternalFilesDir(null), ota.file); }
         boolean complete() { File f = file(); return ota.size > 0 && f.exists() && f.length() == ota.size; }
-        int dlStatus() {
-            long id = prefs().getLong(key, -1); if (id < 0) return -1;
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
-                return (c != null && c.moveToFirst()) ? c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS)) : -1;
-            }
-        }
 
         void onAction() { if (complete()) verify(); else download(); }
 
         void download() {
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            long old = prefs().getLong(key, -1); if (old >= 0) dm.remove(old);   // never two downloads into one file
-            File f = file(); if (f.exists()) f.delete();
-            DownloadManager.Request r = new DownloadManager.Request(Uri.parse(ota.url))
-                .setTitle(ota.label()).setDestinationInExternalFilesDir(MainActivity.this, null, f.getName())
-                .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED);
-            prefs().edit().putLong(key, dm.enqueue(r)).apply();
+            // app updates before this one used Android's DownloadManager - drop any leftover
+            long old = prefs().getLong(key, -1);
+            if (old >= 0) { ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).remove(old); prefs().edit().remove(key).apply(); }
+            File f = file(); if (f.exists() && !complete()) f.delete();      // a finished-but-wrong file; the .part is kept to resume
+            DownloadService.start(MainActivity.this, key, ota.url, f, ota.size, ota.label());
             watch();
         }
 
-        /** Follow the saved download until it finishes (also after leaving and reopening the app). */
+        /** Follow the download (also after leaving and reopening the app). */
         void watch() {
-            DownloadManager dm = (DownloadManager) getSystemService(DOWNLOAD_SERVICE);
-            long id = prefs().getLong(key, -1);
+            final long since = System.currentTimeMillis();   // give the service a moment to start
             action.setEnabled(false); action.setText("Downloading…"); bar.setVisibility(View.VISIBLE);
             ui.post(new Runnable() { public void run() {
                 if (isFinishing() || isDestroyed()) return;
-                int st = -1; long got = 0;
-                try (Cursor c = dm.query(new DownloadManager.Query().setFilterById(id))) {
-                    if (c != null && c.moveToFirst()) {
-                        got = c.getLong(c.getColumnIndexOrThrow(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR));
-                        st = c.getInt(c.getColumnIndexOrThrow(DownloadManager.COLUMN_STATUS));
-                    }
-                }
+                long[] p = DownloadService.PROGRESS.get(key);
+                long got = p != null ? p[0] : DownloadService.part(file()).length();
                 if (ota.size > 0) bar.setProgress((int) (got * 1000 / ota.size));
-                if (st == DownloadManager.STATUS_SUCCESSFUL && complete()) { prefs().edit().remove(key).apply(); verify(); return; }
-                if (st == DownloadManager.STATUS_FAILED || st == -1 || (st == DownloadManager.STATUS_SUCCESSFUL && !complete())) {
-                    prefs().edit().remove(key).apply();
-                    action.setText("Download failed — tap to retry"); action.setEnabled(true); bar.setVisibility(View.GONE); return;
+                int st = p == null ? -1 : (int) p[2];
+                if (st == DownloadService.WAITING) action.setText("Waiting for connection… (resumes by itself)");
+                else if (st == DownloadService.RUNNING) action.setText("Downloading… " + (ota.size > 0 ? got * 100 / ota.size + "%" : ""));
+                if (complete()) { verify(); return; }
+                boolean settled = System.currentTimeMillis() - since > 5000;
+                if (st == DownloadService.FAILED || (st == DownloadService.DONE && !complete())
+                        || (settled && !DownloadService.active(key) && st != DownloadService.RUNNING && st != DownloadService.WAITING)) {
+                    action.setText("Download stopped — tap to resume"); action.setEnabled(true); bar.setVisibility(View.GONE); return;
                 }
                 ui.postDelayed(this, 1000);
             }});
