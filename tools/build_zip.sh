@@ -1,0 +1,26 @@
+#!/bin/bash
+# Build an Ultimate ROM zip: version bump + current app + system/vendor images + zip.
+# Usage: bash tools/build_zip.sh <version> <versionCode> [system|both]
+#   e.g. bash tools/build_zip.sh 2.3 23 both     (both = also rebuild vendor; default: both)
+# Runs in the background; follow it with: tail -f ~/build_zip.log
+set -e
+VER=${1:?version e.g. 2.3}; CODE=${2:?versionCode e.g. 23}; WHAT=${3:-both}
+R=$(cd "$(dirname "$0")/.." && pwd)
+S=~/s26fe/sys17/system/system; Z=~/s26fe/zipdir; OUT=~/s26fe/Ultimate_Rom_OneUI9_A50_v$VER.zip
+# version in build.prop (the app compares ro.ur.versioncode)
+sed -i "s/^ro.ur.version=.*/ro.ur.version=$VER/; s/^ro.ur.versioncode=.*/ro.ur.versioncode=$CODE/" $S/build.prop
+grep -q '^ro.ur.versioncode=' $S/build.prop || printf 'ro.ur.version=%s\nro.ur.versioncode=%s\n' $VER $CODE >> $S/build.prop
+# newest Ultimate ROM app into the ROM
+[ -f "$R/updater/URUpdater.apk" ] && cp -f "$R/updater/URUpdater.apk" $S/etc/preinst/URUpdater.apk
+# installer files (updater-script, aroma-config, ur_firstboot.sh)
+bash "$R/tools/sync_installer.sh" > /dev/null
+echo "ROM v$VER ($CODE): building in the background - follow with: tail -f ~/build_zip.log"
+nohup bash -c "
+  set -e; cd ~
+  ~/Documents/build_rom.sh system
+  [ '$WHAT' = both ] && ~/Documents/build_rom.sh vendor
+  cd ~/s26fe && cp system_new.img zipdir/system.img && cp vendor_new.img zipdir/vendor.img
+  rm -f '$OUT' && cd zipdir && zip -qr '$OUT' .
+  echo; echo '===== DONE ====='; ls -la '$OUT'; md5sum '$OUT'
+  [ \$(stat -c %s '$OUT') -lt 4294967295 ] && echo 'size OK (< 4 GB)' || echo '!! OVER 4 GB - AROMA cannot open it'
+" > ~/build_zip.log 2>&1 &
