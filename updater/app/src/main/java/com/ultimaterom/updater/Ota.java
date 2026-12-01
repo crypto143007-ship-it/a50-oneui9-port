@@ -81,6 +81,19 @@ public class Ota {
     }
     public String label() { return kernel || recovery ? name + " " + version : "Ultimate ROM v" + version; }
 
+    /** Installed ROM version from build.prop (ro.ur.versioncode / ro.ur.version). */
+    public static String prop(String k) {
+        try {
+            // android.os.SystemProperties is hidden; read it by reflection (no process spawn)
+            Class<?> sp = Class.forName("android.os.SystemProperties");
+            String v = (String) sp.getMethod("get", String.class).invoke(null, k);
+            return v == null ? "" : v.trim();
+        } catch (Exception e) { return ""; }
+    }
+    public static int installedCode() {
+        try { return Integer.parseInt(prop("ro.ur.versioncode")); } catch (Exception e) { return 0; }
+    }
+
     public static String md5(File f, java.util.function.LongConsumer progress) throws Exception {
         MessageDigest d = MessageDigest.getInstance("MD5");
         byte[] b = new byte[1 << 20]; long done = 0;
