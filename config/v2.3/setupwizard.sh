@@ -8,4 +8,5 @@ bash "$(dirname "$0")/restore_apps.sh" priv-app/SecSetupWizard_Global priv-app/S
 # Without these, Samsung's wizard shows only the theme page and finishes.
 D=~/SuperRs-Kitchen_Linux-64_v3.2.2.2/superr_android17; T=~/s26fe/sys17/system/system
 SRC=$D/system_ext S=$T/system_ext bash "$(dirname "$0")/restore_apps.sh" priv-app/SetupWizard
-SRC=$D/product    S=$T/product    bash "$(dirname "$0")/restore_apps.sh" priv-app/GoogleRestore
+# product apps live in the main system folder on this ROM
+SRC=$D/product    S=$T            bash "$(dirname "$0")/restore_apps.sh" priv-app/GoogleRestore
