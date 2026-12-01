@@ -31,6 +31,9 @@ M
 "$A" link -o $W/u.apk -I "$JAR" --manifest $W/AndroidManifest.xml $W/res.zip --min-sdk-version 30 --target-sdk-version 34
 "$BT/zipalign" -f 4 $W/u.apk $W/a.apk
 "$BT/apksigner" sign --ks ~/ur_rom.jks --ks-key-alias ur --out $W/URPowerProfile.apk $W/a.apk
-mkdir -p "$S/overlay"; install -m 0644 $W/URPowerProfile.apk "$S/overlay/URPowerProfile.apk"
-python3 ~/addcfg.py overlay/URPowerProfile.apk 2>/dev/null || true
-echo "OK -> $S/overlay/URPowerProfile.apk"; rm -rf $W
+# /system/overlay is not scanned on this build - system_ext/overlay is (tested on the A50)
+rm -f "$S/overlay/URPowerProfile.apk"
+D="$S/system_ext/overlay/URPowerProfile"; mkdir -p "$D"; install -m 0644 $W/URPowerProfile.apk "$D/URPowerProfile.apk"
+python3 ~/addcfg.py system_ext/overlay/URPowerProfile 2>/dev/null || true
+python3 ~/addcfg.py system_ext/overlay/URPowerProfile/URPowerProfile.apk 2>/dev/null || true
+echo "OK -> $D/URPowerProfile.apk"; rm -rf $W
