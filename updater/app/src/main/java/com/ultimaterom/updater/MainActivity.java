@@ -214,10 +214,50 @@ public class MainActivity extends Activity {
         n.setText("Changes apply right away (root needed) and are re-applied after every reboot.");
         l.addView(n);
 
+        Button da = new Button(this); da.setText("Dual apps (any app)"); da.setTextColor(0xFF000000); da.setBackgroundColor(0xFF81C784);
+        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1, -2); dp.topMargin = pad * 2; da.setLayoutParams(dp);
+        da.setOnClickListener(v -> dualApps());
+        l.addView(da);
+
         Button br = new Button(this); br.setText("Send bug report"); br.setTextColor(0xFF000000); br.setBackgroundColor(0xFFFFB74D);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = pad * 2; br.setLayoutParams(lp);
         br.setOnClickListener(v -> askBugReport());
         l.addView(br);
+    }
+
+    /** Dual Messenger for any app: tick apps to clone them into Samsung's Dual apps profile. */
+    private void dualApps() {
+        Toast.makeText(this, "Loading apps…", Toast.LENGTH_SHORT).show();
+        new Thread(() -> {
+            if (DualApps.suOut("id") == null) {
+                ui.post(() -> Toast.makeText(this, "Root denied - allow Ultimate ROM in your root manager", Toast.LENGTH_LONG).show());
+                return;
+            }
+            if (!DualApps.profileExists()) {
+                ui.post(() -> new AlertDialog.Builder(this).setTitle("Dual apps")
+                    .setMessage("Turn on Dual Messenger for any one app first (Settings → Advanced features → Dual Messenger). "
+                        + "That creates the Dual apps profile; after that you can add any app here.")
+                    .setPositiveButton("OK", null).show());
+                return;
+            }
+            java.util.LinkedHashMap<String, String> apps = DualApps.launchable(this);
+            java.util.Set<String> on = DualApps.cloned();
+            String[] names = apps.keySet().toArray(new String[0]);
+            String[] pkgs = apps.values().toArray(new String[0]);
+            boolean[] was = new boolean[pkgs.length], now = new boolean[pkgs.length];
+            for (int i = 0; i < pkgs.length; i++) was[i] = now[i] = on.contains(pkgs[i]);
+            ui.post(() -> new AlertDialog.Builder(this).setTitle("Dual apps - tick to clone")
+                .setMultiChoiceItems(names, now, (d, i, c) -> now[i] = c)
+                .setPositiveButton("Apply", (d, w) -> new Thread(() -> {
+                    int ok = 0, bad = 0;
+                    for (int i = 0; i < pkgs.length; i++)
+                        if (now[i] != was[i]) { if (DualApps.set(pkgs[i], now[i])) ok++; else bad++; }
+                    String m = ok + " app(s) changed" + (bad > 0 ? ", " + bad + " failed" : "")
+                        + ". Cloned apps show on the home screen with the Dual Messenger badge.";
+                    ui.post(() -> Toast.makeText(this, m, Toast.LENGTH_LONG).show());
+                }).start())
+                .setNegativeButton("Cancel", null).show());
+        }).start();
     }
 
     private void askBugReport() {
