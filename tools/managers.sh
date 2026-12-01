@@ -21,9 +21,10 @@ for m in "${MGRS[@]}"; do
   f=$(newest "$@")
   if [ -z "$f" ]; then echo "$name: no APK found"; continue; fi
   # real version from inside the APK (aapt2 from the Android SDK), else from the file name, else its date
-  A=$(ls -d ~/Android/Sdk/build-tools/*/aapt2 2>/dev/null | sort -V | tail -1)
-  v=$([ -n "$A" ] && "$A" dump badging "$f" 2>/dev/null | grep -oE "versionName='[^']+'" | head -1 | cut -d"'" -f2 | tr ' /' '__')
-  [ -n "$v" ] || v=$(basename "$f" | grep -oE '[vV]?[0-9]+\.[0-9]+(\.[0-9]+)?(_[0-9]+)?' | head -1 | tr -d vV)
+  A=$(find ~/Android/Sdk/build-tools -maxdepth 2 -name aapt2 2>/dev/null | sort -V | tail -1 || true)
+  v=""
+  if [ -n "$A" ]; then v=$("$A" dump badging "$f" 2>/dev/null | grep -oE "versionName='[^']+'" | head -1 | cut -d"'" -f2 | tr ' /' '__' || true); fi
+  [ -n "$v" ] || v=$(basename "$f" | grep -oE '[vV]?[0-9]+\.[0-9]+(\.[0-9]+)?(_[0-9]+)?' | head -1 | tr -d vV || true)
   v=${v:-$(date -r "$f" +%Y%m%d)}
   echo "$name $v  <-  $f"
   if [ "$RUN" = release ]; then bash tools/release_recovery.sh "$id" "$name" "$v" "$f"; fi
