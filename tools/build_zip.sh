@@ -14,12 +14,18 @@ grep -q '^ro.ur.versioncode=' $S/build.prop || printf 'ro.ur.version=%s\nro.ur.v
 [ -f "$R/updater/URUpdater.apk" ] && cp -f "$R/updater/URUpdater.apk" $S/etc/preinst/URUpdater.apk
 # installer files (updater-script, aroma-config, ur_firstboot.sh)
 bash "$R/tools/sync_installer.sh" > /dev/null
+# stray backup files in the tree break the image build (no fs_config entry)
+find $S -name '*.bak' -o -name '*.orig' -o -name '*~' | while read f; do echo "removing stray $f"; rm -f "$f"; done
 echo "ROM v$VER ($CODE): building in the background - follow with: tail -f ~/build_zip.log"
 nohup bash -c "
   set -e; cd ~
   ~/Documents/build_rom.sh system
   [ '$WHAT' = both ] && ~/Documents/build_rom.sh vendor
-  cd ~/s26fe && cp system_new.img zipdir/system.img && cp vendor_new.img zipdir/vendor.img
+  cd ~/s26fe
+  # never zip a failed build: images must be real size
+  [ \$(stat -c %s system_new.img 2>/dev/null || echo 0) -gt 1000000000 ] || { echo '!! system_new.img failed/too small - NOT zipping'; exit 1; }
+  [ \$(stat -c %s vendor_new.img 2>/dev/null || echo 0) -gt 100000000 ] || { echo '!! vendor_new.img failed/too small - NOT zipping'; exit 1; }
+  cp system_new.img zipdir/system.img && cp vendor_new.img zipdir/vendor.img
   rm -f '$OUT' && cd zipdir && zip -qr '$OUT' .
   echo; echo '===== DONE ====='; ls -la '$OUT'; md5sum '$OUT'
   [ \$(stat -c %s '$OUT') -lt 4294967295 ] && echo 'size OK (< 4 GB)' || echo '!! OVER 4 GB - AROMA cannot open it'
