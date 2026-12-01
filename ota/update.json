@@ -65,6 +65,17 @@
       "md5": "2ac9043c376453a7ca321e1251019b8c",
       "size": 21463504,
       "changelog": "Android 17 networking: 4.19-level BPF backport (multi-program cgroup hooks, socket bind/connect/send/receive hooks, BTF support). netd and the BPF loader now run Android's modern path; Data Saver works."
+    },
+    {
+      "id": "KSU",
+      "name": "Ultimate Kernel KernelSU",
+      "version": "20261130",
+      "date": "2026-11-30",
+      "filename": "Ultimate_Kernel_A50_KSU_20261130.zip",
+      "url": "https://www.revenuerocketpro.com/rom/Ultimate_Kernel_A50_KSU_20261130.zip",
+      "md5": "50d52a95fc333ac87387c561c9010143",
+      "size": 21490843,
+      "changelog": "Android 17 networking: 4.19-level BPF backport (multi-program cgroup hooks, socket bind/connect/send/receive hooks, BTF support). netd and the BPF loader now run Android's modern path; Data Saver works."
     }
   ]
 }
