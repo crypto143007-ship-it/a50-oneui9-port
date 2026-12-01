@@ -71,6 +71,11 @@ public class MainActivity extends Activity {
             h.setPadding(0, pad * 2, 0, 0); cards.addView(h);
             for (Ota r : o.recoveries) new Card(r);
         }
+        if (!o.managers.isEmpty()) {
+            TextView h = new TextView(this); h.setText("Root managers"); h.setTextSize(20); h.setTextColor(0xFFEEEEEE);
+            h.setPadding(0, pad * 2, 0, 0); cards.addView(h);
+            for (Ota r : o.managers) new Card(r);
+        }
         status.setText(any ? "Update available." : "You're up to date.");
     }
 
@@ -82,14 +87,18 @@ public class MainActivity extends Activity {
         final String key;   // DownloadManager id pref, one per entry
 
         Card(Ota o) {
-            ota = o; key = o.kernel ? "dl_k_" + o.id : o.recovery ? "dl_r_" + o.id : "dl";
+            ota = o; key = o.kernel ? "dl_k_" + o.id : o.recovery ? "dl_r_" + o.id : o.manager ? "dl_m_" + o.id : "dl";
             TextView name = new TextView(MainActivity.this); name.setTextSize(17); name.setTextColor(0xFFEEEEEE);
             name.setPadding(0, pad, 0, 0);
             info = new TextView(MainActivity.this); info.setTextSize(14); info.setTextColor(0xFFBBBBBB);
             bar = new ProgressBar(MainActivity.this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE);
             action = button("Download", 0xFF81C784); action.setOnClickListener(v -> onAction());
             String size = (o.size / 1048576) + " MB";
-            if (o.recovery) {
+            if (o.manager) {
+                String run = Ota.runningKernelId();
+                name.setText(o.name + (run != null && o.id.equalsIgnoreCase(run) ? "  (for your kernel)" : ""));
+                info.setText("Version " + o.version + "  •  " + size + "\n" + o.changelog);
+            } else if (o.recovery) {
                 name.setText(o.name);
                 info.setText("Version " + o.version + "  •  " + size + "\n" + o.changelog);
             } else if (o.kernel) {
@@ -103,7 +112,8 @@ public class MainActivity extends Activity {
             }
             cards.addView(name); cards.addView(info); cards.addView(bar);
             // ROM: button only when newer. Kernels: always offered (switch variant / reinstall), labelled accordingly.
-            if (o.recovery) { action.setText("Install this recovery"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
+            if (o.manager) { action.setText("Install app"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
+            else if (o.recovery) { action.setText("Install this recovery"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
             else if (!o.kernel && !o.isNewer()) return;
             if (o.kernel && !o.isNewer()) { action.setText(o.isRunning() ? "Reinstall" : "Install this kernel"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
             cards.addView(action);
@@ -175,6 +185,7 @@ public class MainActivity extends Activity {
         }
 
         void confirmInstall() {
+            if (ota.manager) { installApk(); return; }
             String msg = ota.recovery
                 ? "The phone will reboot to your current recovery and flash " + ota.name + " " + ota.version + ".\nIt replaces your recovery. Your ROM, apps and settings are not touched.\n\nThis needs root."
                 : ota.kernel
@@ -183,6 +194,20 @@ public class MainActivity extends Activity {
             new AlertDialog.Builder(MainActivity.this).setTitle("Install " + ota.label() + "?").setMessage(msg)
                 .setPositiveButton("Reboot & install", (d, w) -> install())
                 .setNegativeButton("Later", null).show();
+        }
+
+        /** Root manager APK: hand it to Android's installer (no root or reboot needed). */
+        void installApk() {
+            Uri u = ApkProvider.uriFor(MainActivity.this, file());
+            Intent i = new Intent(Intent.ACTION_VIEW).setDataAndType(u, "application/vnd.android.package-archive")
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(i); }
+            catch (Exception e) {
+                // fallback with root: pm install
+                String path = "/sdcard/Android/data/" + getPackageName() + "/files/" + file().getName();
+                new Thread(() -> { int rc = Ota.su("pm install -r '" + path + "'");
+                    ui.post(() -> Toast.makeText(MainActivity.this, rc == 0 ? ota.name + " installed" : "Install failed - open " + path + " in Files", Toast.LENGTH_LONG).show()); }).start();
+            }
         }
 
         void install() {
