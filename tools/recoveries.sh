@@ -11,11 +11,13 @@ export UR_SERVER=${UR_SERVER:-gord@100.96.176.61}
 #      id    name in app/page   filename pattern (case-insensitive)
 RECS=( "shrp  SHRP               *shrp*a50*.zip *SHRP*.zip"
        "ofox  OrangeFox          *orangefox*a50*.zip *OrangeFox*.zip"
-       "pbrp  PitchBlack_(PBRP)  *pbrp*a50*.zip *PBRP*.zip *pitchblack*.zip" )
+       "pbrp  PitchBlack_(PBRP)  *pbrp*a50*.zip *PBRP*.zip *pitchblack*.zip"
+       "shrp_addon  SHRP_Add-on_Rescue  *SHRP_Addon*.zip" )
 
 newest() {  # newest zip under home matching any pattern (skips ROM zips and our own uploads)
   local args=() p; for p in "$@"; do args+=(-iname "$p" -o); done; unset 'args[${#args[@]}-1]'
-  find ~ -maxdepth 6 -type f \( "${args[@]}" \) ! -iname '*Ultimate_Rom*' ! -iname 'Recovery_A50_*' \
+  local skip=(! -iname '*addon*'); [[ "$*" == *[Aa]ddon* ]] && skip=()   # add-ons only for the add-on entry
+  find ~ -maxdepth 6 -type f \( "${args[@]}" \) "${skip[@]}" ! -iname '*Ultimate_Rom*' ! -iname 'Recovery_A50_*' \
        -size -200M -printf '%T@ %p\n' 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-
 }
 version() {  # first x.y[.z] number in the file name, else the file date
