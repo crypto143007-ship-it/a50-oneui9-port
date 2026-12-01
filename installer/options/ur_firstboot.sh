@@ -8,8 +8,8 @@ if [ "$setupwiz" = 1 ]; then
 else
   settings put global device_provisioned 1
   settings put secure user_setup_complete 1
-  # wizard not wanted: switch it off so it never shows (it's in the ROM for those who pick it)
-  for p in $(pm list packages -f | grep -F '/SecSetupWizard' | sed 's/.*=//'); do pm disable-user --user 0 $p >/dev/null 2>&1; done
+  # wizard not wanted: switch Samsung's and Google's wizards off so they never show
+  for p in $(pm list packages -f | grep -E '/(Sec)?SetupWizard[/_]' | sed 's/.*=//'); do pm disable-user --user 0 $p >/dev/null 2>&1; done
 fi
 M=/data/local/tmp/.ur_setup_done
 [ -f $M ] && exit 0
