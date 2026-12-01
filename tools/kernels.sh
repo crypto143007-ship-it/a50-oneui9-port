@@ -28,9 +28,10 @@ build)
       git clone -q --depth 1 -b "$br" "$REPO" "$W"
     fi
     git -C "$W" submodule update -q --init --recursive --depth 1
-    rm -f "$W"/out/*.zip
+    rm -f "$W"/out/*.zip "$W"/out/boot.img
     ( cd "$W" && bash build_ultimate.sh > "$OUT/build_$s.log" 2>&1 ) || { echo "BUILD FAILED: $s - see $OUT/build_$s.log"; tail -15 "$OUT/build_$s.log"; exit 1; }
     Z=$(ls -t "$W"/out/*.zip | head -1); cp -f "$Z" "$OUT/$s.zip"
+    [ -f "$W/out/boot.img" ] && cp -f "$W/out/boot.img" "$OUT/$s.boot.img"   # for APatch patching
     echo "OK $s -> $OUT/$s.zip"
   done
   echo; echo "Built: $(ls "$OUT"/*.zip | xargs -n1 basename | tr '\n' ' ')"

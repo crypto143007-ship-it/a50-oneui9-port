@@ -20,13 +20,23 @@ MD5=$(md5sum "/tmp/$FN" | cut -d' ' -f1); SIZE=$(stat -c %s "/tmp/$FN")
 echo "Uploading $FN ..."
 rsync -ah --progress "/tmp/$FN" "$S:/var/www/rom/" 2>/dev/null || scp "/tmp/$FN" "$S:/var/www/rom/"
 rm -f "/tmp/$FN"
-python3 - "$ID" "$NAME" "$VER" "$FN" "$MD5" "$SIZE" "$L" <<'PY'
+# boot.img for APatch users (patched in the APatch app): <zip without .zip>.boot.img next to the zip
+BIMG="${SRC%.zip}.boot.img"; BFN=""; BMD5=""
+if [ -f "$BIMG" ]; then
+  BFN="${FN%.zip}_boot.img"; cp -f "$BIMG" "/tmp/$BFN"; BMD5=$(md5sum "/tmp/$BFN" | cut -d' ' -f1)
+  echo "Uploading $BFN ..."
+  rsync -ah --progress "/tmp/$BFN" "$S:/var/www/rom/" 2>/dev/null || scp "/tmp/$BFN" "$S:/var/www/rom/"
+  rm -f "/tmp/$BFN"
+fi
+python3 - "$ID" "$NAME" "$VER" "$FN" "$MD5" "$SIZE" "$L" "$BFN" "$BMD5" <<'PY'
 import json, sys, datetime
-kid, name, ver, fn, md5, size, log = sys.argv[1:]
+kid, name, ver, fn, md5, size, log, bfn, bmd5 = sys.argv[1:]
 j = json.load(open("ota/update.json"))
 e = {"id": kid, "name": name, "version": ver, "date": datetime.date.today().isoformat(), "filename": fn,
      "url": "https://www.revenuerocketpro.com/rom/" + fn, "md5": md5, "size": int(size),
      "changelog": " ".join(l.strip() for l in open(log) if l.strip())}
+if bfn:
+    e["boot_img"] = {"filename": bfn, "url": "https://www.revenuerocketpro.com/rom/" + bfn, "md5": bmd5}
 ks = [k for k in j.get("kernels", []) if k.get("id", "") != kid] + [e]
 j["kernels"] = sorted(ks, key=lambda k: k.get("id", ""))
 json.dump(j, open("ota/update.json", "w"), indent=2); open("ota/update.json", "a").write("\n")
