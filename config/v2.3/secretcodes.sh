@@ -9,7 +9,8 @@ set -e
 SRC=${SRC:-~/SuperRs-Kitchen_Linux-64_v3.2.2.2/superr_android17/system/system}
 S=${S:-~/s26fe/sys17/system/system}
 A=$(find ~/Android/Sdk/build-tools -name aapt2 | sort -V | tail -1)
-for app in app/DRParser app/DeviceKeystring priv-app/FactoryTestProvider; do
+# DRParser hands *#06# to servicemodeapp; *#0*# opens HMT (hwmoduletest), which uses SEMFactoryApp + FactoryCameraFB
+for app in app/DRParser app/DeviceKeystring priv-app/FactoryTestProvider priv-app/serviceModeApp_FB app/HMT priv-app/SEMFactoryApp app/FactoryCameraFB; do
   [ -d "$SRC/$app" ] || { echo "missing in dump: $app"; continue; }
   rm -rf "$S/$app"; cp -a "$SRC/$app" "$S/$app"
   apk=$(ls "$S/$app"/*.apk | head -1)
