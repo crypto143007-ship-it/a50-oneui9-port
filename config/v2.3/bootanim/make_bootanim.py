@@ -13,6 +13,7 @@ CX, CY = 560, 1270                       # centre of the R
 base = Image.open(src).convert("RGB").resize((W, H))
 B = np.asarray(base).astype(np.float32)
 glow = np.asarray(base.filter(ImageFilter.GaussianBlur(18))).astype(np.float32)
+bigglow = np.asarray(base.filter(ImageFilter.GaussianBlur(45))).astype(np.float32)
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 dist = np.hypot(xx - CX, yy - CY)
 ease = lambda t: 1 - (1 - t) ** 3
@@ -26,7 +27,7 @@ def zoom(arr, z):
     return np.asarray(im.crop((l, t, l + W, t + H))).astype(np.float32)
 
 frames0, frames1 = [], []
-N0 = 70
+N0 = 90
 maxr = math.hypot(max(CX, W - CX), max(CY, H - CY)) + 200
 for i in range(N0):
     t = i / (N0 - 1)
@@ -37,19 +38,21 @@ for i in range(N0):
     img *= 0.35 + 0.65 * ease(min(1, t / 0.4))
     frames0.append(zoom(img, 1.10 - 0.10 * ease(t)))
 
-N1 = 75
+N1 = 90
 for i in range(N1):
     t = i / N1
     # diagonal light sweep over the first 60% of the loop
-    s = t / 0.6
+    s = t / 0.55
     band = 0
     if s <= 1:
-        pos = -600 + s * (W + H * 0.5 + 1200)
-        band = np.exp(-((xx + yy * 0.5 - pos) / 90.0) ** 2)
+        pos = -800 + s * (W + H * 0.5 + 1600)
+        band = np.exp(-((xx + yy * 0.5 - pos) / 160.0) ** 2)
     lum = B.mean(axis=2, keepdims=True) / 255.0
-    sweep = (band[..., None] if s <= 1 else 0) * (lum ** 1.5) * 170
-    breathe = 1 + 0.04 * math.sin(2 * math.pi * t)
-    frames1.append(B * breathe + sweep + glow * 0.10 * (1 + math.sin(2 * math.pi * t)))
+    sweep = (band[..., None] if s <= 1 else 0) * (0.35 + lum) * 230          # bright, wide light sweep
+    pulse = 0.5 - 0.5 * math.cos(2 * math.pi * t)                           # 0 -> 1 -> 0 each loop
+    halo = np.exp(-(dist / 650.0) ** 2)[..., None]                          # glow centred on the R
+    breathe = 1 + 0.10 * pulse
+    frames1.append(B * breathe + sweep + bigglow * halo * 0.9 * pulse + glow * 0.25 * pulse)
 
 tmp = os.path.join(out, "frames"); shutil.rmtree(tmp, ignore_errors=True)
 for part, fr in (("part0", frames0), ("part1", frames1)):
