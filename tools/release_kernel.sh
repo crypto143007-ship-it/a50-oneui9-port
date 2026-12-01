@@ -31,6 +31,6 @@ ks = [k for k in j.get("kernels", []) if k.get("id", "") != kid] + [e]
 j["kernels"] = sorted(ks, key=lambda k: k.get("id", ""))
 json.dump(j, open("ota/update.json", "w"), indent=2); open("ota/update.json", "a").write("\n")
 PY
-if git diff --quiet ota/update.json; then echo "(no change - already published)"; else git add ota/update.json \&\& git commit -qm "ota: kernel ${ID:-main} $VER" \&\& git push -q; fi
+if git diff --quiet ota/update.json; then echo "(no change - already published)"; else git add ota/update.json && git commit -qm "ota: kernel ${ID:-main} $VER" && git push -q; fi
 echo; echo "===== Released $NAME $VER (MD5 $MD5) — app users see it within a day ====="
 echo "Download: https://www.revenuerocketpro.com/rom/$FN"

@@ -24,6 +24,6 @@ e = {"id": rid, "name": name, "version": ver, "date": datetime.date.today().isof
 j["recoveries"] = sorted([r for r in j.get("recoveries", []) if r.get("id") != rid] + [e], key=lambda r: r["name"].lower())
 json.dump(j, open("ota/update.json", "w"), indent=2); open("ota/update.json", "a").write("\n")
 PY
-if git diff --quiet ota/update.json; then echo "(no change - already published)"; else git add ota/update.json \&\& git commit -qm "ota: recovery $ID $VER" \&\& git push -q; fi
+if git diff --quiet ota/update.json; then echo "(no change - already published)"; else git add ota/update.json && git commit -qm "ota: recovery $ID $VER" && git push -q; fi
 echo; echo "===== Released $NAME $VER (MD5 $MD5) ====="
 echo "Download: https://www.revenuerocketpro.com/rom/$FN"
