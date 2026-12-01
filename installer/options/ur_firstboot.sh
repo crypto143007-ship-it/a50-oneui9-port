@@ -7,7 +7,13 @@ M=/data/local/tmp/.ur_setup_done
 [ -f $M ] && exit 0
 L=/data/local/tmp/ur_firstboot.log
 C=/data/ur_choices; [ -f $C ] || C=/cache/ur_choices; [ -f $C ] && . $C
-echo "choices: google=$google bixby=$bixby weather=$weather voice=$voice opencam=$opencam shelter=$shelter apatch=$apatch" > $L
+# keep the choices in BOTH places, so formatting data or wiping cache alone never loses them
+if [ -f $C ]; then
+  for d in /data/ur_choices /cache/ur_choices; do [ "$d" = "$C" ] || cp -f $C $d 2>/dev/null; chmod 0644 $d 2>/dev/null; done
+else
+  echo "WARNING: no saved install choices (/data and /cache both empty) - keeping all apps" > /data/local/tmp/ur_firstboot.log
+fi
+echo "choices ($C): google=$google bixby=$bixby weather=$weather voice=$voice opencam=$opencam shelter=$shelter apatch=$apatch" >> $L
 rm_dir() {
   for d in "$@"; do
     for p in $(pm list packages -f | grep -F "/$d/" | sed 's/.*=//'); do

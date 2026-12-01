@@ -35,11 +35,16 @@ public class Tweaks {
 
     static String memCmd(int i) {
         String vm = "/proc/sys/vm/";
+        String sw, vfs;
         switch (i) {
-            case 0:  return "echo 60 > " + vm + "swappiness; echo 100 > " + vm + "vfs_cache_pressure";   // Battery: less zram work
-            case 2:  return "echo 150 > " + vm + "swappiness; echo 60 > " + vm + "vfs_cache_pressure";   // Multitask: keep more apps
-            default: return "echo 100 > " + vm + "swappiness; echo 80 > " + vm + "vfs_cache_pressure";   // Balanced (ROM default)
+            case 0:  sw = "60";  vfs = "100"; break;   // Battery: less zram work
+            case 2:  sw = "150"; vfs = "60";  break;   // Multitask: keep more apps
+            default: sw = "100"; vfs = "80";  break;   // Balanced (ROM default)
         }
+        // /data/ur_vm is read by the ROM's boot memory script (ur_mem.sh), which runs
+        // 10 s after boot and would otherwise put its own values back over this choice.
+        return "echo " + sw + " > " + vm + "swappiness; echo " + vfs + " > " + vm + "vfs_cache_pressure; "
+             + "echo '" + sw + " " + vfs + "' > /data/ur_vm";
     }
 
     static String allCmds(Context c) {
