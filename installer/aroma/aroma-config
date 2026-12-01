@@ -39,7 +39,9 @@ form(
       "weather","Samsung Weather",              "",                              "check.checked",
       "voice",  "Samsung English voices",       "Text-to-speech",                "check",
       "opencam","Open Camera",                  "",                              "check",
-      "shelter","Shelter",                      "Clone / isolate any app",       "check"
+      "shelter","Shelter",                      "Clone / isolate any app",       "check",
+    "setup",    "First boot",                   "",                              "group",
+      "setupwiz","Samsung setup wizard",        "Choose settings and review each privacy policy", "check"
 );
 
 ini_set("text_next", "Install Now");

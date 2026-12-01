@@ -1,19 +1,26 @@
 #!/system/bin/sh
 # Ultimate Rom first-boot setup: provisioning flags + installer choices (runs once)
-settings put global device_provisioned 1
-settings put secure user_setup_complete 1
+C=/data/ur_choices; [ -f $C ] || C=/cache/ur_choices; [ -f $C ] && . $C
 settings put global hidden_api_policy 1
+if [ "$setupwiz" = 1 ]; then
+  # Samsung setup wizard chosen: leave the phone "not set up" - the wizard marks it done itself
+  :
+else
+  settings put global device_provisioned 1
+  settings put secure user_setup_complete 1
+  # wizard not wanted: switch it off so it never shows (it's in the ROM for those who pick it)
+  for p in $(pm list packages -f | grep -F '/SecSetupWizard' | sed 's/.*=//'); do pm disable-user --user 0 $p >/dev/null 2>&1; done
+fi
 M=/data/local/tmp/.ur_setup_done
 [ -f $M ] && exit 0
 L=/data/local/tmp/ur_firstboot.log
-C=/data/ur_choices; [ -f $C ] || C=/cache/ur_choices; [ -f $C ] && . $C
 # keep the choices in BOTH places, so formatting data or wiping cache alone never loses them
 if [ -f $C ]; then
   for d in /data/ur_choices /cache/ur_choices; do [ "$d" = "$C" ] || cp -f $C $d 2>/dev/null; chmod 0644 $d 2>/dev/null; done
 else
   echo "WARNING: no saved install choices (/data and /cache both empty) - keeping all apps" > /data/local/tmp/ur_firstboot.log
 fi
-echo "choices ($C): google=$google bixby=$bixby weather=$weather voice=$voice opencam=$opencam shelter=$shelter apatch=$apatch" >> $L
+echo "choices ($C): google=$google bixby=$bixby weather=$weather voice=$voice opencam=$opencam shelter=$shelter setupwiz=$setupwiz apatch=$apatch" >> $L
 rm_dir() {
   for d in "$@"; do
     for p in $(pm list packages -f | grep -F "/$d/" | sed 's/.*=//'); do

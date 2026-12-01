@@ -78,7 +78,7 @@ elif [ -f /tmp/aroma/ur.prop ]; then
     # Touch choices from AROMA-Next
     ui_print "  Install options picked in the touch installer"
     R=$(grep '^root=' /tmp/aroma/ur.prop | cut -d= -f2)
-    for k in gmail maps youtube photos bixby weather voice opencam shelter; do
+    for k in gmail maps youtube photos bixby weather voice opencam shelter setupwiz; do
         v=$(grep "^$k=" /tmp/aroma/ur.prop | cut -d= -f2); echo "$k=${v:-0}" >> /tmp/ur_choices
     done
     for k in apatch sukisu ksu; do
@@ -95,6 +95,7 @@ ur_ask "Samsung Weather?" weather
 ur_ask "Samsung English voices (text-to-speech)?" voice
 ur_ask "Open Camera?" opencam
 ur_ask "Shelter (clone any app)?" shelter
+ur_ask "Samsung setup wizard on first boot?" setupwiz
 ur_ask "APatch (root manager)?" apatch
 ur_ask "SukiSU built-in root (use INSTEAD of APatch)?" sukisu
 ur_ask "KernelSU root (use INSTEAD of APatch)?" ksu
