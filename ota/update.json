@@ -21,6 +21,17 @@
       "changelog": ""
     },
     {
+      "id": "pbrp",
+      "name": "PitchBlack (PBRP)",
+      "version": "4.0",
+      "date": "2026-11-30",
+      "filename": "Recovery_A50_pbrp_4.0.zip",
+      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_pbrp_4.0.zip",
+      "md5": "c8046806b3f0bdac82ab1efba80828d8",
+      "size": 55565607,
+      "changelog": ""
+    },
+    {
       "id": "shrp",
       "name": "SHRP",
       "version": "3.2",
