@@ -11,7 +11,7 @@ N=$(pidof netd); echo "netd pid $N - turn the hotspot on now"
 echo 1 > $T/tracing_on; sleep 15; echo 0 > $T/tracing_on
 for e in sched_process_fork sched_process_exec sched_process_exit; do echo 0 > $T/events/sched/$e/enable; done
 [ -d $T/events/signal ] && echo 0 > $T/events/signal/signal_deliver/enable
-grep -E "parent_pid=$N |netd-|dnsmasq|filename=/system/bin/dnsmasq" $T/trace | grep -vE 'parent_comm=netd child_comm=netd.*(Binder|binder)' | head -40
+grep -E "sched_process_(fork|exec|exit)|signal_deliver" $T/trace | grep -E "comm=netd|dnsmasq|binder:${N}_|-$N " | head -40
 echo "--- done"
 P
 adb push /tmp/ts.sh /data/local/tmp/ts.sh >/dev/null && adb shell su -c "sh /data/local/tmp/ts.sh"
