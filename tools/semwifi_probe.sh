@@ -1,9 +1,12 @@
 #!/bin/bash
 # Show how Samsung's wifi service decides supportWifiAp5GBasedOnCountry() (pulls jars from the phone).
 W=/tmp/semwifi; mkdir -p $W; cd $W
-for j in $(adb shell "ls /system/framework/*wifi*.jar /apex/com.android.wifi/javalib/*.jar 2>/dev/null"); do
-  b=$(basename $j); [ -f $b ] || adb pull -q $j $b >/dev/null 2>&1
-  unzip -p $b '*.dex' 2>/dev/null | grep -q supportWifiAp5GBasedOnCountry && HIT="$HIT $b"
+S=${S:-~/s26fe/sys17/system/system}
+for j in $(adb shell "ls /apex/com.android.wifi/javalib/*.jar /apex/com.android.wifi/javalib/* 2>/dev/null" | tr -d '\r' | sort -u); do
+  b=$(basename $j); [ -f $b ] || adb pull $j $b >/dev/null 2>&1; echo "pulled $b $(stat -c %s $b 2>/dev/null)"
+done
+for b in $(ls $S/framework/*.jar) $(ls $W/*.jar 2>/dev/null); do
+  unzip -p $b '*.dex' 2>/dev/null | grep -aq 'supportWifiAp5GBasedOnCountry' && { cp -n $b $W/ 2>/dev/null; HIT="$HIT $(basename $b)"; }
 done
 echo "jars with it:$HIT"
 for b in $HIT; do
