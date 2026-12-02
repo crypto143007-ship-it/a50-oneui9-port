@@ -22,7 +22,7 @@ rsync -ah --progress "/tmp/$FN" "$S:/var/www/rom/" 2>/dev/null || scp "/tmp/$FN"
 rm -f "/tmp/$FN"
 # boot.img for APatch users (patched in the APatch app): <zip without .zip>.boot.img next to the zip
 BIMG="${SRC%.zip}.boot.img"; BFN=""; BMD5=""
-if [ -f "$BIMG" ]; then
+if [ -z "$ID" ] && [ -f "$BIMG" ]; then   # main (APatch) kernel only
   BFN="${FN%.zip}_boot.img"; cp -f "$BIMG" "/tmp/$BFN"; BMD5=$(md5sum "/tmp/$BFN" | cut -d' ' -f1)
   echo "Uploading $BFN ..."
   rsync -ah --progress "/tmp/$BFN" "$S:/var/www/rom/" 2>/dev/null || scp "/tmp/$BFN" "$S:/var/www/rom/"
