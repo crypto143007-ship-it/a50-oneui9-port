@@ -24,6 +24,8 @@ for m in "${MGRS[@]}"; do
   A=$(find ~/Android/Sdk/build-tools -maxdepth 2 -name aapt2 2>/dev/null | sort -V | tail -1 || true)
   v=""
   if [ -n "$A" ]; then v=$("$A" dump badging "$f" 2>/dev/null | grep -oE "versionName='[^']+'" | head -1 | cut -d"'" -f2 | tr ' /' '__' || true); fi
+  # git-hash version names (APatch: e5b8618) -> use versionCode instead (11289)
+  if [ -n "$A" ] && [[ "$v" =~ ^[0-9a-f]{7,}$ ]]; then v=$("$A" dump badging "$f" 2>/dev/null | grep -oE "versionCode='[0-9]+'" | head -1 | cut -d"'" -f2); fi
   [ -n "$v" ] || v=$(basename "$f" | grep -oE '[vV]?[0-9]+\.[0-9]+(\.[0-9]+)?(_[0-9]+)?' | head -1 | tr -d vV || true)
   v=${v:-$(date -r "$f" +%Y%m%d)}
   echo "$name $v  <-  $f"
