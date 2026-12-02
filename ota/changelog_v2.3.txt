@@ -10,3 +10,5 @@ New download page with kernels, recoveries and root managers.
 Galaxy AI: full Galaxy AI settings menu, Samsung on-device language model, Google smart features (Live Caption, smart text selection) and the Gemini/Assistant overlay. Cloud features depend on Samsung servers.
 Setup wizard now runs the full Samsung + Google setup when picked in the installer.
 Reboot to recovery: button in the Ultimate ROM app + a "Recovery" quick settings tile.
+Hotspot: 5 GHz band is back (no more wrong "6 GHz" label), Wi-Fi sharing works, and devices on the hotspot get internet again (kernel close_range fix - dnsmasq could not start).
+USB OTG confirmed working.
