@@ -48,9 +48,10 @@ M
 "$A" link -o $W/u.apk -I "$JAR" --manifest $W/AndroidManifest.xml $W/res.zip --min-sdk-version 30 --target-sdk-version 34
 "$BT/zipalign" -f 4 $W/u.apk $W/a.apk
 "$BT/apksigner" sign --ks ~/ur_rom.jks --ks-key-alias ur --out $W/SoftapOverlay.apk $W/a.apk
-# vendor tree: replace in place (already in vendor fs_config); drop the old system_ext attempt
-for f in $(find ~/s26fe -path '*vendor/overlay/SoftapOverlay/SoftapOverlay.apk' 2>/dev/null); do
-  install -m 0644 $W/SoftapOverlay.apk "$f"; echo "replaced $f"; done
+# vendor tree: replace in place (already in vendor fs_config); vendor dir = VENDOR= in build_rom.sh
+VD=$(grep -m1 '^VENDOR=' ~/Documents/build_rom.sh | cut -d= -f2-); eval VD=$VD
+for f in "$VD/overlay/SoftapOverlay/SoftapOverlay.apk" $(find ~/s26fe -path '*vendor/overlay/SoftapOverlay/SoftapOverlay.apk' 2>/dev/null); do
+  [ -f "$f" ] && install -m 0644 $W/SoftapOverlay.apk "$f" && echo "replaced $f ($(stat -c %s "$f") bytes)"; done
 rm -rf ~/s26fe/sys17/system/system/system_ext/overlay/URWifi5G
 # test module
 M=$(mktemp -d); mkdir -p $M/system/vendor/overlay/SoftapOverlay && cp $W/SoftapOverlay.apk $M/system/vendor/overlay/SoftapOverlay/
