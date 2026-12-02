@@ -11,7 +11,8 @@ N=$(pidof netd); echo "netd pid $N - turn the hotspot on now"
 echo 1 > $T/tracing_on; sleep 15; echo 0 > $T/tracing_on
 for e in sched_process_fork sched_process_exec sched_process_exit; do echo 0 > $T/events/sched/$e/enable; done
 [ -d $T/events/signal ] && echo 0 > $T/events/signal/signal_deliver/enable
-grep -E "sched_process_(fork|exec|exit)|signal_deliver" $T/trace | grep -E "comm=netd|dnsmasq|binder:${N}_|-$N " | head -40
+C=$(grep -oE "comm=(netd|binder:${N}_[0-9]+) pid=[0-9]+ child_comm=[^ ]+ child_pid=[0-9]+" $T/trace | grep -oE "child_pid=[0-9]+" | cut -d= -f2 | tr '\n' '|')
+grep -E "sched_process_(exec|exit)|signal_deliver" $T/trace | grep -E "(-| pid=| old_pid=)(${C%|})( |\]|$)" | sed -E 's/^ +//; s/ +/ /g' | cut -c1-160 | head -50
 echo "--- done"
 P
 adb push /tmp/ts.sh /data/local/tmp/ts.sh >/dev/null && adb shell su -c "sh /data/local/tmp/ts.sh"
