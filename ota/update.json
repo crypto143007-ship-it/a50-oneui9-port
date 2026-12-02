@@ -1,59 +1,13 @@
 {
-  "version": "2.2",
-  "versionCode": 22,
-  "date": "2026-11-30",
+  "version": "2.3",
+  "versionCode": 23,
+  "date": "2026-12-02",
   "security_patch": "2026-09-05",
-  "filename": "Ultimate_Rom_OneUI9_A50_v2.2.zip",
-  "url": "https://www.revenuerocketpro.com/rom/Ultimate_Rom_OneUI9_A50_v2.2.zip",
-  "md5": "6ac40af5edaa633f5ebcb1a5ab83f0ef",
-  "size": 3954422578,
-  "changelog": "OTA updates: new Ultimate ROM app checks daily, downloads, verifies and installs updates with your saved options. Ultimate Settings: animation speed, CPU profile, memory profile. One-tap bug report with report ID. Call recording, camera shutter sound toggle, Wi-Fi calling menu, data usage on Quick Panel. Smoother multitasking: fewer background kills, zram-tuned memory, background tasks on little cores. Dual-SIM VoLTE config, SIM-based Wi-Fi authentication. Unlock without OK, double-tap to wake, calculator converter, video player extras. Fixed: chosen language reset to English after reboot.",
-  "recoveries": [
-    {
-      "id": "ofox",
-      "name": "OrangeFox",
-      "version": "12.0",
-      "date": "2026-11-30",
-      "filename": "Recovery_A50_ofox_12.0.zip",
-      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_ofox_12.0.zip",
-      "md5": "0cb843d38bdbbe32810ea7b865388730",
-      "size": 86240103,
-      "changelog": ""
-    },
-    {
-      "id": "pbrp",
-      "name": "PitchBlack (PBRP)",
-      "version": "4.0",
-      "date": "2026-11-30",
-      "filename": "Recovery_A50_pbrp_4.0.zip",
-      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_pbrp_4.0.zip",
-      "md5": "c8046806b3f0bdac82ab1efba80828d8",
-      "size": 55565607,
-      "changelog": ""
-    },
-    {
-      "id": "shrp",
-      "name": "SHRP",
-      "version": "3.2",
-      "date": "2026-11-30",
-      "filename": "Recovery_A50_shrp_3.2.zip",
-      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_shrp_3.2.zip",
-      "md5": "08ca7e1d6b1dea577836122c24159c28",
-      "size": 51753051,
-      "changelog": ""
-    },
-    {
-      "id": "shrp_addon",
-      "name": "SHRP Add-on Rescue",
-      "version": "3.2",
-      "date": "2026-11-30",
-      "filename": "Recovery_A50_shrp_addon_3.2.zip",
-      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_shrp_addon_3.2.zip",
-      "md5": "87a2f855594705aff7b965169a165bd7",
-      "size": 18902914,
-      "changelog": ""
-    }
-  ],
+  "filename": "Ultimate_Rom_OneUI9_A50_v2.3.zip",
+  "url": "https://www.revenuerocketpro.com/rom/Ultimate_Rom_OneUI9_A50_v2.3.zip",
+  "md5": "20df4a33755729d82ddb98991e076955",
+  "size": 4038148217,
+  "changelog": "Android 17 networking kernel: 4.19-level BPF backport (multi-program cgroup hooks, socket bind/connect/send/receive hooks, BTF) - netd and the BPF loader run Android's modern path, Data Saver works. All three kernels updated (APatch, KernelSU, SukiSU). Multitasking: full lecilo2605 A50 Balanced Multitask port - 128 background apps, no Chimera kills, tuned DHA/LMKD, cached-apps freezer off, applied after boot like the original module. ZRAM 3.75 GB. Samsung setup wizard is back as an install option (pick settings and review each privacy policy), plus Smart Switch. Secret codes work again: *#06# (IMEI) and *#0*# (hardware test menu). Battery information shows the real capacity (3900/4000 mAh) instead of 2 mAh. Install choices are kept after formatting data or wiping cache. Ultimate ROM app: kernel, recovery and root manager downloads; Dual apps for ANY app; downloads resume after a dropped connection. Shelter removed (Dual apps replaces it). The Ultimate ROM app no longer shows twice after updates. New download page with kernels, recoveries and root managers. Galaxy AI: full Galaxy AI settings menu, Samsung on-device language model, Google smart features (Live Caption, smart text selection) and the Gemini/Assistant overlay. Cloud features depend on Samsung servers. Setup wizard now runs the full Samsung + Google setup when picked in the installer. Reboot to recovery: button in the Ultimate ROM app + a \"Recovery\" quick settings tile. Hotspot: 5 GHz band is back (no more wrong \"6 GHz\" label), Wi-Fi sharing works, and devices on the hotspot get internet again (kernel close_range fix - dnsmasq could not start). USB OTG confirmed working.",
   "kernels": [
     {
       "id": "",
@@ -102,6 +56,52 @@
         "url": "https://www.revenuerocketpro.com/rom/Ultimate_Kernel_A50_SUKISU_20261202_boot.img",
         "md5": "6b096c98d410bb079371e2cce5ac8c5d"
       }
+    }
+  ],
+  "recoveries": [
+    {
+      "id": "ofox",
+      "name": "OrangeFox",
+      "version": "12.0",
+      "date": "2026-11-30",
+      "filename": "Recovery_A50_ofox_12.0.zip",
+      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_ofox_12.0.zip",
+      "md5": "0cb843d38bdbbe32810ea7b865388730",
+      "size": 86240103,
+      "changelog": ""
+    },
+    {
+      "id": "pbrp",
+      "name": "PitchBlack (PBRP)",
+      "version": "4.0",
+      "date": "2026-11-30",
+      "filename": "Recovery_A50_pbrp_4.0.zip",
+      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_pbrp_4.0.zip",
+      "md5": "c8046806b3f0bdac82ab1efba80828d8",
+      "size": 55565607,
+      "changelog": ""
+    },
+    {
+      "id": "shrp",
+      "name": "SHRP",
+      "version": "3.2",
+      "date": "2026-11-30",
+      "filename": "Recovery_A50_shrp_3.2.zip",
+      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_shrp_3.2.zip",
+      "md5": "08ca7e1d6b1dea577836122c24159c28",
+      "size": 51753051,
+      "changelog": ""
+    },
+    {
+      "id": "shrp_addon",
+      "name": "SHRP Add-on Rescue",
+      "version": "3.2",
+      "date": "2026-11-30",
+      "filename": "Recovery_A50_shrp_addon_3.2.zip",
+      "url": "https://www.revenuerocketpro.com/rom/Recovery_A50_shrp_addon_3.2.zip",
+      "md5": "87a2f855594705aff7b965169a165bd7",
+      "size": 18902914,
+      "changelog": ""
     }
   ],
   "managers": [
