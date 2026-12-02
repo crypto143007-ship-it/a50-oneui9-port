@@ -58,17 +58,17 @@
     {
       "id": "",
       "name": "Ultimate Kernel",
-      "version": "20261130",
-      "date": "2026-11-30",
-      "filename": "Ultimate_Kernel_A50_20261130.zip",
-      "url": "https://www.revenuerocketpro.com/rom/Ultimate_Kernel_A50_20261130.zip",
-      "md5": "2ac9043c376453a7ca321e1251019b8c",
-      "size": 21463504,
+      "version": "20261202",
+      "date": "2026-12-02",
+      "filename": "Ultimate_Kernel_A50_20261202.zip",
+      "url": "https://www.revenuerocketpro.com/rom/Ultimate_Kernel_A50_20261202.zip",
+      "md5": "3ee48977a80257dd39a8f5e6c084089d",
+      "size": 21501307,
       "changelog": "Android 17 networking: 4.19-level BPF backport (multi-program cgroup hooks, socket bind/connect/send/receive hooks, BTF support). netd and the BPF loader now run Android's modern path; Data Saver works.",
       "boot_img": {
-        "filename": "Ultimate_Kernel_A50_20261130_boot.img",
-        "url": "https://www.revenuerocketpro.com/rom/Ultimate_Kernel_A50_20261130_boot.img",
-        "md5": "c5976c2598b714146e504d9e4f9d8ed7"
+        "filename": "Ultimate_Kernel_A50_20261202_boot.img",
+        "url": "https://www.revenuerocketpro.com/rom/Ultimate_Kernel_A50_20261202_boot.img",
+        "md5": "f3c752c8cf87a2c6d079bcca5e841032"
       }
     },
     {
