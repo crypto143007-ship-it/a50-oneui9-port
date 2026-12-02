@@ -4,7 +4,7 @@
 # Remove the module afterwards (APatch) - debugging only.
 set -e
 M=$(mktemp -d); mkdir -p $M/system/bin
-adb pull /system/bin/dnsmasq $M/system/bin/dnsmasq.real >/dev/null
+cp ${S:-~/s26fe/sys17/system/system}/bin/dnsmasq $M/system/bin/dnsmasq.real   # tree copy (phone copy may be the wrapper)
 cat > $M/system/bin/dnsmasq <<'W'
 #!/system/bin/sh
 echo "$(date) uid=$(id -u) ctx=$(cat /proc/self/attr/current) args: $*" >> /data/local/tmp/dnsmasq.args
