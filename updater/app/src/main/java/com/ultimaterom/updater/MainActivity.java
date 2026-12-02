@@ -249,6 +249,18 @@ public class MainActivity extends Activity {
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = pad * 2; br.setLayoutParams(lp);
         br.setOnClickListener(v -> askBugReport());
         l.addView(br);
+
+        Button md = new Button(this); md.setText("More from the developer"); md.setTextColor(0xFF000000); md.setBackgroundColor(0xFF90CAF9);
+        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2); mp.topMargin = pad / 2; md.setLayoutParams(mp);
+        md.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Revenue Rocket Pro")
+            .setMessage("Automated crypto trading platform by the Ultimate ROM developer.\n\n"
+                + "Trading crypto is risky - you can lose money. Only use funds you can afford to lose.")
+            .setPositiveButton("Open website", (d, w) -> {
+                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.revenuerocketpro.com/index.html"))); }
+                catch (Exception e) { Toast.makeText(this, "No browser found", Toast.LENGTH_SHORT).show(); }
+            })
+            .setNegativeButton("Close", null).show());
+        l.addView(md);
     }
 
     /** Dual Messenger for any app: tick apps to clone them into Samsung's Dual apps profile. */
