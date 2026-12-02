@@ -7,6 +7,6 @@ Install choices are kept after formatting data or wiping cache.
 Ultimate ROM app: kernel, recovery and root manager downloads; Dual apps for ANY app; downloads resume after a dropped connection.
 Shelter removed (Dual apps replaces it). The Ultimate ROM app no longer shows twice after updates.
 New download page with kernels, recoveries and root managers.
-Galaxy AI: Samsung on-device language model, Gallery photo editor with AI tools (object eraser etc. - the editor was missing before), Google smart features (Live Caption, smart text selection) and the Gemini/Assistant overlay.
+Galaxy AI: full Galaxy AI settings menu, Samsung on-device language model, Google smart features (Live Caption, smart text selection) and the Gemini/Assistant overlay. Cloud features depend on Samsung servers.
 Setup wizard now runs the full Samsung + Google setup when picked in the installer.
 Reboot to recovery: button in the Ultimate ROM app + a "Recovery" quick settings tile.
