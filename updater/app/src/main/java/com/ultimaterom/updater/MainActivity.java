@@ -234,6 +234,17 @@ public class MainActivity extends Activity {
         da.setOnClickListener(v -> dualApps());
         l.addView(da);
 
+        Button rr = new Button(this); rr.setText("Reboot to recovery"); rr.setTextColor(0xFF000000); rr.setBackgroundColor(0xFFFFB74D);
+        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.topMargin = pad / 2; rr.setLayoutParams(rp);
+        rr.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Reboot to recovery?")
+            .setMessage("The phone will restart into recovery.\nTip: add the \"Recovery\" tile to your quick panel for one-tap access.")
+            .setPositiveButton("Reboot", (d, w) -> new Thread(() -> {
+                int rc = Ota.su("sync; reboot recovery");
+                if (rc != 0) ui.post(() -> Toast.makeText(this, "Root denied - allow Ultimate ROM in your root manager", Toast.LENGTH_LONG).show());
+            }).start())
+            .setNegativeButton("Cancel", null).show());
+        l.addView(rr);
+
         Button br = new Button(this); br.setText("Send bug report"); br.setTextColor(0xFF000000); br.setBackgroundColor(0xFFFFB74D);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = pad * 2; br.setLayoutParams(lp);
         br.setOnClickListener(v -> askBugReport());
