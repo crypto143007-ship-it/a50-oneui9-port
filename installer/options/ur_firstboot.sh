@@ -2,6 +2,8 @@
 # Ultimate Rom first-boot setup: provisioning flags + installer choices (runs once)
 C=/data/ur_choices; [ -f $C ] || C=/cache/ur_choices; [ -f $C ] && . $C
 settings put global hidden_api_policy 1
+# v2.3: 5 GHz hotspot (SoftapOverlay rebuilt; Samsung caches chip 5G support as false)
+settings put secure wifi_ap_chip_support5g true
 if [ "$setupwiz" = 1 ]; then
   # Samsung setup wizard chosen: leave the phone "not set up" - the wizard marks it done itself
   :
