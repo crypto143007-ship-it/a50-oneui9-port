@@ -1,0 +1,2 @@
+Wi-Fi: A50's own Wi-Fi/Bluetooth chip config (was the A51's) - all networks show up again and connections are stable. Thanks to the tester who found it.
+Ultimate ROM app redesign: new dark look, bottom tabs (Home, Kernels, Downloads, Tools), boot.img for APatch download in the app, "More from the developer".
