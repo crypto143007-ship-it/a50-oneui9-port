@@ -90,6 +90,16 @@ public class MainActivity extends Activity {
         pages[idx] = sv; return l;
     }
 
+    static final String[][] TAB = {{"\u2302", "Home"}, {"\u25C6", "Kernels"}, {"\u21E9", "Downloads"}, {"\u2699", "Tools"}};
+    /** Tab label with a bigger icon on top (optional green dot = update waiting). */
+    CharSequence tabText(int i, boolean dot) {
+        android.text.SpannableStringBuilder b = new android.text.SpannableStringBuilder(TAB[i][0]);
+        b.setSpan(new android.text.style.RelativeSizeSpan(1.7f), 0, b.length(), 0);
+        b.append("\n").append(TAB[i][1]);
+        if (dot) { int st = b.length(); b.append(" \u2022"); b.setSpan(new android.text.style.ForegroundColorSpan(GREEN), st, b.length(), 0); }
+        return b;
+    }
+
     void select(int i) {
         for (int k = 0; k < 4; k++) {
             pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
@@ -105,7 +115,7 @@ public class MainActivity extends Activity {
         getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(CARD);
 
         // Home: title + cyan "Check" pill, installed info, status, ROM card
-        checkBtn = pill("\u27F3  Check", ACCENT, 0xFF000000, false);
+        checkBtn = pill("\u21BB  Check", ACCENT, 0xFF000000, false);
         checkBtn.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(48))); checkBtn.setPadding(dp(22), 0, dp(22), 0);
         checkBtn.setOnClickListener(v -> check());
         LinearLayout sub = new LinearLayout(this); sub.setOrientation(LinearLayout.VERTICAL);
@@ -127,9 +137,8 @@ public class MainActivity extends Activity {
 
         // bottom navigation
         LinearLayout nav = new LinearLayout(this); nav.setBackground(round(CARD, 0)); nav.setPadding(dp(8), dp(8), dp(8), dp(8));
-        String[][] items = {{"\u2302", "Home"}, {"\u25C6", "Kernels"}, {"\u2913", "Downloads"}, {"\u2699", "Tools"}};
         for (int i = 0; i < 4; i++) {
-            TextView t = text(items[i][0] + "\n" + items[i][1], 13, SUB, MED); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(8), 0, dp(8));
+            TextView t = text("", 13, SUB, MED); t.setText(tabText(i, false)); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(6), 0, dp(6));
             t.setLineSpacing(dp(2), 1); final int idx = i; t.setOnClickListener(v -> select(idx));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1); lp.leftMargin = lp.rightMargin = dp(4);
             nav.addView(t, lp); tabs[i] = t;
@@ -172,7 +181,7 @@ public class MainActivity extends Activity {
         any |= kNew;
         status.setTextColor(any ? GREEN : SUB);
         status.setText(o.isNewer() ? "\u25B2 ROM update available" : kNew ? "\u25B2 Kernel update available - see Kernels" : "\u2713 You're up to date");
-        tabs[1].setText("\u25C6\nKernels" + (kNew ? " \u2022" : ""));
+        tabs[1].setText(tabText(1, kNew));
     }
 
     private SharedPreferences prefs() { return getSharedPreferences("ota", MODE_PRIVATE); }
