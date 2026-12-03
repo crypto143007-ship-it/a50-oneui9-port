@@ -31,7 +31,7 @@ while [ ${#Q[@]} -gt 0 ]; do
 done
 echo "added libs: ${ADD[*]}"
 # init refuses to start a service whose binary has the generic vendor_file label: relabel at post-fs-data
-LBL=$(grep -h 'biometrics\.face-service' $V/etc/selinux/*file_contexts 2>/dev/null | awk '{print $2}' | head -1); LBL=${LBL:-u:object_r:hal_face_default_exec:s0}
+LBL=$(grep -h 'biometrics.*face-service' $V/etc/selinux/*file_contexts 2>/dev/null | awk '{print $2}' | head -1); LBL=${LBL:-u:object_r:hal_face_default_exec:s0}
 echo "service label: $LBL"
 cat > $T/post-fs-data.sh <<PFD
 MODDIR=\${0%/*}
