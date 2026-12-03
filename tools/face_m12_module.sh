@@ -13,8 +13,18 @@ while [ ${#Q[@]} -gt 0 ]; do
   for n in $(readelf -d "$f" 2>/dev/null | grep NEEDED | grep -oE '\[[^]]+\]' | tr -d '[]'); do
     [ -n "${SEEN[$n]}" ] && continue; SEEN[$n]=1
     have "$n" && continue
-    if [ -f "$M/lib64/$n" ]; then cp "$M/lib64/$n" $T/system/vendor/lib64/; ADD+=("$n"); Q+=("$M/lib64/$n")
-    else echo "!! MISSING everywhere: $n"; fi
+    case "$n" in libc.so|libm.so|libdl.so|liblog.so) continue ;; esac   # bionic runtime (apex)
+    if [ -f "$M/lib64/$n" ]; then cp "$M/lib64/$n" $T/system/vendor/lib64/; ADD+=("$n"); Q+=("$M/lib64/$n"); continue; fi
+    # Android 12 "-ndk_platform" libs were renamed "-ndk" later (same interface version) - ship a renamed copy.
+    # graphics.common: take the lowest version >= the one asked for (stable AIDL keeps older symbols).
+    if [[ "$n" == *-ndk_platform.so ]]; then
+      base=${n%-V*-ndk_platform.so}; want=$(echo "$n" | grep -oE 'V[0-9]+' | tail -1 | tr -d V); src=""
+      for d in "$V/lib64" "$M/../system/system/lib64" "$S/lib64" ~/SuperRs-Kitchen_Linux-64_v3.2.2.2/superr_android17/vendor/lib64; do
+        for v in $(seq $want 9); do [ -f "$d/$base-V$v-ndk.so" ] && { src="$d/$base-V$v-ndk.so"; break 2; }; done
+      done
+      if [ -n "$src" ]; then cp "$src" "$T/system/vendor/lib64/$n"; ADD+=("$n<-$(basename $src)"); Q+=("$src"); continue; fi
+    fi
+    echo "!! MISSING everywhere: $n"
   done
 done
 echo "added libs: ${ADD[*]}"
