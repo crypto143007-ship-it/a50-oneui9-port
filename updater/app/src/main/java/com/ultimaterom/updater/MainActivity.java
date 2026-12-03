@@ -2,6 +2,10 @@ package com.ultimaterom.updater;
 
 import android.app.*;
 import android.content.*;
+import android.content.res.ColorStateList;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
 import android.net.Uri;
 import android.os.*;
 import android.view.*;
@@ -10,118 +14,236 @@ import android.database.Cursor;
 import java.io.File;
 
 public class MainActivity extends Activity {
+    // ---- look (matches the Revenue Rocket Pro app: navy, rounded cards, cyan pills, mono numbers) ----
+    static final int BG = 0xFF0B1220, CARD = 0xFF1E293B, LINE = 0xFF334155, TEXT = 0xFFF1F5F9, SUB = 0xFF94A3B8,
+                     ACCENT = 0xFF22C3E6, GREEN = 0xFF4ADE80, RED = 0xFFF87171, ORANGE = 0xFFFBBF24;
+    static final Typeface MONO = Typeface.create("monospace", Typeface.BOLD), MED = Typeface.create("sans-serif-medium", Typeface.NORMAL),
+                          BOLD = Typeface.create("sans-serif", Typeface.BOLD);
+
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private LinearLayout root; private int pad;
-    private TextView status; private Button checkBtn;
-    private LinearLayout cards;   // ROM card + one card per kernel
+    private int pad;
+    private TextView status, cur; private Button checkBtn;
+    private LinearLayout homeList, kernelList, dlList;          // card containers per tab
+    private final View[] pages = new View[4]; private final TextView[] tabs = new TextView[4];
+
+    int dp(float v) { return (int) (v * getResources().getDisplayMetrics().density + 0.5f); }
+
+    GradientDrawable round(int fill, float radiusDp) { GradientDrawable g = new GradientDrawable(); g.setColor(fill); g.setCornerRadius(dp(radiusDp)); return g; }
+
+    TextView text(String t, float sp, int color, Typeface tf) {
+        TextView v = new TextView(this); v.setText(t); v.setTextSize(sp); v.setTextColor(color); if (tf != null) v.setTypeface(tf); return v;
+    }
+
+    LinearLayout card() {
+        LinearLayout c = new LinearLayout(this); c.setOrientation(LinearLayout.VERTICAL);
+        c.setBackground(round(CARD, 24)); c.setPadding(dp(20), dp(18), dp(20), dp(20));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = dp(14); c.setLayoutParams(lp);
+        return c;
+    }
+
+    /** Rounded pill button. outline = transparent with a border (secondary action). */
+    Button pill(String t, int fill, int textColor, boolean outline) {
+        Button b = new Button(this); b.setText(t); b.setAllCaps(false); b.setTextSize(16); b.setTypeface(MED); b.setStateListAnimator(null);
+        b.setTextColor(new ColorStateList(new int[][]{{-android.R.attr.state_enabled}, {}}, new int[]{SUB, textColor}));
+        GradientDrawable g = round(outline ? 0x00000000 : fill, 100); if (outline) g.setStroke(dp(1.5f), LINE);
+        GradientDrawable off = round(outline ? 0x00000000 : LINE, 100); if (outline) off.setStroke(dp(1.5f), LINE);
+        StateListDrawable sl = new StateListDrawable(); sl.addState(new int[]{-android.R.attr.state_enabled}, off); sl.addState(new int[]{}, g);
+        b.setBackground(sl);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(52)); lp.topMargin = dp(12); b.setLayoutParams(lp);
+        return b;
+    }
+    Button button(String t, int color) { return pill(t, color, 0xFF000000, false); }
+
+    TextView badge(String t, int color) {
+        TextView v = text(t, 12, color, BOLD); v.setLetterSpacing(0.06f);
+        v.setBackground(round((color & 0x00FFFFFF) | 0x2E000000, 10)); v.setPadding(dp(10), dp(4), dp(10), dp(4));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-2, -2); lp.leftMargin = dp(10); v.setLayoutParams(lp);
+        return v;
+    }
+
+    /** Row of label/value columns, like RSI / MACD / 24h Vol. */
+    LinearLayout stats(String[][] kv) {
+        LinearLayout r = new LinearLayout(this); r.setPadding(0, dp(14), 0, dp(4));
+        for (int i = 0; i < kv.length; i++) {
+            LinearLayout col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL);
+            col.setGravity(i == 0 ? Gravity.START : i == kv.length - 1 ? Gravity.END : Gravity.CENTER_HORIZONTAL);
+            col.addView(text(kv[i][0], 13, SUB, MED));
+            TextView v = text(kv[i][1], 17, kv[i].length > 2 ? Integer.parseInt(kv[i][2]) : TEXT, MONO); v.setPadding(0, dp(4), 0, 0); col.addView(v);
+            r.addView(col, new LinearLayout.LayoutParams(0, -2, 1));
+        }
+        return r;
+    }
+
+    View divider() { View d = new View(this); d.setBackgroundColor(LINE); LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, dp(1)); lp.topMargin = dp(12); lp.bottomMargin = dp(4); d.setLayoutParams(lp); return d; }
+
+    TextView section(String t) { TextView h = text(t, 13, SUB, BOLD); h.setLetterSpacing(0.1f); h.setPadding(dp(4), dp(26), 0, 0); return h; }
+
+    /** One tab page: big title header + scrolling list. Returns the list container. */
+    LinearLayout page(int idx, String title, View right, View sub) {
+        LinearLayout l = new LinearLayout(this); l.setOrientation(LinearLayout.VERTICAL); l.setPadding(dp(18), dp(20), dp(18), dp(28));
+        LinearLayout top = new LinearLayout(this); top.setGravity(Gravity.CENTER_VERTICAL);
+        top.addView(text(title, 32, TEXT, BOLD), new LinearLayout.LayoutParams(0, -2, 1));
+        if (right != null) top.addView(right);
+        l.addView(top);
+        if (sub != null) l.addView(sub);
+        ScrollView sv = new ScrollView(this); sv.setBackgroundColor(BG); sv.setFillViewport(true); sv.addView(l);
+        pages[idx] = sv; return l;
+    }
+
+    void select(int i) {
+        for (int k = 0; k < 4; k++) {
+            pages[k].setVisibility(k == i ? View.VISIBLE : View.GONE);
+            tabs[k].setTextColor(k == i ? ACCENT : SUB);
+            tabs[k].setBackground(k == i ? round(0x2622C3E6, 18) : null);
+        }
+        getSharedPreferences("ui", MODE_PRIVATE).edit().putInt("tab", i).apply();
+    }
 
     @Override protected void onCreate(Bundle b) {
         super.onCreate(b);
-        root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(0xFF121212);
-        pad = (int) (20 * getResources().getDisplayMetrics().density); root.setPadding(pad, pad * 2, pad, pad);
-        TextView title = new TextView(this); title.setText("Ultimate ROM"); title.setTextSize(24);
-        TextView cur = new TextView(this); cur.setTextSize(15);
-        cur.setText("Installed: …");
+        pad = dp(20);
+        getWindow().setStatusBarColor(BG); getWindow().setNavigationBarColor(CARD);
+
+        // Home: title + cyan "Check" pill, installed info, status, ROM card
+        checkBtn = pill("\u27F3  Check", ACCENT, 0xFF000000, false);
+        checkBtn.setLayoutParams(new LinearLayout.LayoutParams(-2, dp(48))); checkBtn.setPadding(dp(22), 0, dp(22), 0);
+        checkBtn.setOnClickListener(v -> check());
+        LinearLayout sub = new LinearLayout(this); sub.setOrientation(LinearLayout.VERTICAL);
+        cur = text("Installed: \u2026", 14, SUB, MED); cur.setPadding(0, dp(6), 0, 0); cur.setLineSpacing(dp(3), 1);
+        status = text("", 15, SUB, MED); status.setPadding(0, dp(8), 0, 0);
+        sub.addView(cur); sub.addView(status);
+        homeList = page(0, "Ultimate ROM", checkBtn, sub);
+        kernelList = page(1, "Kernels", null, text("Ultimate Kernel builds for the A50 - switch variant or update in one tap.", 14, SUB, MED));
+        dlList = page(2, "Downloads", null, text("Custom recoveries and root manager apps.", 14, SUB, MED));
+        LinearLayout tools = page(3, "Tools", null, text("Tweaks, Dual apps, recovery and support.", 14, SUB, MED));
+        for (LinearLayout l : new LinearLayout[]{kernelList, dlList}) l.addView(text("\nLoading\u2026", 14, SUB, MED));
+        addTweaks(tools, pad);
+
         new Thread(() -> {
             int kd = Ota.runningKernelDate(); String kid = Ota.runningKernelId();
-            String t = "Installed: v" + Ota.prop("ro.ur.version") + "  •  security patch " + Ota.prop("ro.build.version.security_patch")
-                + "\nKernel: " + (kid == null ? "not Ultimate Kernel" : "Ultimate Kernel " + (kid.isEmpty() ? "" : kid + " ") + kd);
+            String t = "v" + Ota.prop("ro.ur.version") + "  \u2022  patch " + Ota.prop("ro.build.version.security_patch")
+                + "\n" + (kid == null ? "Stock / other kernel" : "Ultimate Kernel " + (kid.isEmpty() ? "" : kid + " ") + kd);
             ui.post(() -> cur.setText(t)); }).start();
-        status = new TextView(this); status.setTextSize(15); status.setPadding(0, pad / 2, 0, pad / 2);
-        checkBtn = button("Check for updates", 0xFF64B5F6); checkBtn.setOnClickListener(v -> check());
-        for (TextView t : new TextView[]{title, cur, status}) t.setTextColor(0xFFEEEEEE);
-        cards = new LinearLayout(this); cards.setOrientation(LinearLayout.VERTICAL);
-        root.addView(title); root.addView(cur); root.addView(checkBtn); root.addView(status); root.addView(cards);
-        addTweaks(root, pad);
-        ScrollView sv = new ScrollView(this); sv.setBackgroundColor(0xFF121212); sv.addView(root);
-        setContentView(sv);
+
+        // bottom navigation
+        LinearLayout nav = new LinearLayout(this); nav.setBackground(round(CARD, 0)); nav.setPadding(dp(8), dp(8), dp(8), dp(8));
+        String[][] items = {{"\u2302", "Home"}, {"\u25C6", "Kernels"}, {"\u2913", "Downloads"}, {"\u2699", "Tools"}};
+        for (int i = 0; i < 4; i++) {
+            TextView t = text(items[i][0] + "\n" + items[i][1], 13, SUB, MED); t.setGravity(Gravity.CENTER); t.setPadding(0, dp(8), 0, dp(8));
+            t.setLineSpacing(dp(2), 1); final int idx = i; t.setOnClickListener(v -> select(idx));
+            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, -2, 1); lp.leftMargin = lp.rightMargin = dp(4);
+            nav.addView(t, lp); tabs[i] = t;
+        }
+        FrameLayout content = new FrameLayout(this); content.setBackgroundColor(BG);
+        for (View v : pages) content.addView(v, new FrameLayout.LayoutParams(-1, -1));
+        LinearLayout root = new LinearLayout(this); root.setOrientation(LinearLayout.VERTICAL); root.setBackgroundColor(BG);
+        root.addView(content, new LinearLayout.LayoutParams(-1, 0, 1)); root.addView(nav, new LinearLayout.LayoutParams(-1, -2));
+        // targetSdk 35 draws edge-to-edge: keep content clear of the status and navigation bars
+        root.setOnApplyWindowInsetsListener((v, in) -> {
+            android.graphics.Insets s = in.getInsets(WindowInsets.Type.systemBars());
+            v.setPadding(s.left, s.top, s.right, 0); nav.setPadding(dp(8), dp(8), dp(8), dp(8) + s.bottom); return WindowInsets.CONSUMED; });
+        setContentView(root);
+        select(Math.max(0, Math.min(3, getSharedPreferences("ui", MODE_PRIVATE).getInt("tab", 0))));
+
         if (Build.VERSION.SDK_INT >= 33) requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 1);
         ui.post(() -> { try { CheckJob.schedule(this); } catch (Exception ignored) {} check(); });
     }
 
-    private Button button(String text, int color) {
-        Button b = new Button(this); b.setText(text); b.setTextColor(0xFF000000); b.setBackgroundColor(color);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = pad / 2; b.setLayoutParams(lp);
-        return b;
-    }
-
     private void check() {
-        checkBtn.setEnabled(false); status.setText("Checking…");
+        checkBtn.setEnabled(false); status.setTextColor(SUB); status.setText("Checking\u2026");
         new Thread(() -> {
             try {
                 Ota o = Ota.fetch(); ui.post(() -> show(o));
             } catch (Exception e) {
-                ui.post(() -> { status.setText("Could not check for updates:\n" + e.getMessage()); checkBtn.setText("Try again"); checkBtn.setEnabled(true); });
+                ui.post(() -> { status.setTextColor(RED); status.setText("Could not check for updates: " + e.getMessage()); checkBtn.setEnabled(true); });
             }
         }).start();
     }
 
     private void show(Ota o) {
-        checkBtn.setEnabled(true); checkBtn.setText("Check again"); cards.removeAllViews();
-        boolean any = o.isNewer();
-        new Card(o);
-        if (!o.kernels.isEmpty()) {
-            TextView h = new TextView(this); h.setText("Kernels"); h.setTextSize(20); h.setTextColor(0xFFEEEEEE);
-            h.setPadding(0, pad * 2, 0, 0); cards.addView(h);
-            for (Ota k : o.kernels) { new Card(k); any |= k.isNewer(); }
-        }
-        if (!o.recoveries.isEmpty()) {
-            TextView h = new TextView(this); h.setText("Recoveries"); h.setTextSize(20); h.setTextColor(0xFFEEEEEE);
-            h.setPadding(0, pad * 2, 0, 0); cards.addView(h);
-            for (Ota r : o.recoveries) new Card(r);
-        }
-        if (!o.managers.isEmpty()) {
-            TextView h = new TextView(this); h.setText("Root managers"); h.setTextSize(20); h.setTextColor(0xFFEEEEEE);
-            h.setPadding(0, pad * 2, 0, 0); cards.addView(h);
-            for (Ota r : o.managers) new Card(r);
-        }
-        status.setText(any ? "Update available." : "You're up to date.");
+        checkBtn.setEnabled(true);
+        for (LinearLayout l : new LinearLayout[]{homeList, kernelList, dlList}) while (l.getChildCount() > 2) l.removeViewAt(2);
+        boolean any = o.isNewer(), kNew = false;
+        new Card(o, homeList);
+        for (Ota k : o.kernels) { new Card(k, kernelList); kNew |= k.isNewer(); }
+        if (o.kernels.isEmpty()) kernelList.addView(text("\nNo kernels published yet.", 14, SUB, MED));
+        if (!o.recoveries.isEmpty()) { dlList.addView(section("RECOVERIES")); for (Ota r : o.recoveries) new Card(r, dlList); }
+        if (!o.managers.isEmpty()) { dlList.addView(section("ROOT MANAGERS")); for (Ota r : o.managers) new Card(r, dlList); }
+        any |= kNew;
+        status.setTextColor(any ? GREEN : SUB);
+        status.setText(o.isNewer() ? "\u25B2 ROM update available" : kNew ? "\u25B2 Kernel update available - see Kernels" : "\u2713 You're up to date");
+        tabs[1].setText("\u25C6\nKernels" + (kNew ? " \u2022" : ""));
     }
 
     private SharedPreferences prefs() { return getSharedPreferences("ota", MODE_PRIVATE); }
 
     /** One update entry (the ROM or a kernel): info text, progress bar, one action button. */
     private class Card {
-        final Ota ota; final TextView info; final ProgressBar bar; final Button action;
+        final Ota ota; TextView info; ProgressBar bar; Button action;
         final String key;   // one download per entry (DownloadService key)
 
-        Card(Ota o) {
+        Card(Ota o, LinearLayout target) {
             ota = o; key = o.kernel ? "dl_k_" + o.id : o.recovery ? "dl_r_" + o.id : o.manager ? "dl_m_" + o.id : "dl";
-            TextView name = new TextView(MainActivity.this); name.setTextSize(17); name.setTextColor(0xFFEEEEEE);
-            name.setPadding(0, pad, 0, 0);
-            info = new TextView(MainActivity.this); info.setTextSize(14); info.setTextColor(0xFFBBBBBB);
+            LinearLayout c = card();
+            LinearLayout top = new LinearLayout(MainActivity.this); top.setGravity(Gravity.CENTER_VERTICAL);
+            TextView name = text("", 19, TEXT, BOLD); top.addView(name, new LinearLayout.LayoutParams(0, -2, 1));
+            TextView big = text("", 34, TEXT, MONO); big.setPadding(0, dp(6), 0, 0);
+            info = text("", 14, SUB, null); info.setLineSpacing(dp(2), 1); info.setPadding(0, dp(10), 0, 0);
+            info.setMaxLines(5); info.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            info.setOnClickListener(v -> info.setMaxLines(info.getMaxLines() == 5 ? 200 : 5));
             bar = new ProgressBar(MainActivity.this, null, android.R.attr.progressBarStyleHorizontal); bar.setMax(1000); bar.setVisibility(View.GONE);
-            action = button("Download", 0xFF81C784); action.setOnClickListener(v -> onAction());
+            bar.setProgressTintList(ColorStateList.valueOf(ACCENT)); bar.setPadding(0, dp(10), 0, 0);
+            action = pill("Download", ACCENT, 0xFF000000, false); action.setOnClickListener(v -> onAction());
             String size = (o.size / 1048576) + " MB";
+            String[][] st; String badge = null; int bc = ACCENT;
             if (o.manager) {
                 String run = Ota.runningKernelId();
-                name.setText(o.name + (run != null && o.id.equalsIgnoreCase(run) ? "  (for your kernel)" : ""));
-                info.setText("Version " + o.version + "  •  " + size + "\n" + o.changelog);
+                name.setText(o.name); big.setText(o.version);
+                if (run != null && o.id.equalsIgnoreCase(run)) { badge = "FOR YOUR KERNEL"; bc = GREEN; }
+                st = new String[][]{{"Type", "App"}, {"Size", size}};
+                info.setText(o.changelog);
             } else if (o.recovery) {
-                name.setText(o.name);
-                info.setText("Version " + o.version + "  •  " + size + "\n" + o.changelog);
+                name.setText(o.name); big.setText(o.version);
+                st = new String[][]{{"Type", "Recovery"}, {"Size", size}};
+                info.setText(o.changelog);
             } else if (o.kernel) {
-                name.setText(o.name + (o.isRunning() ? "  (installed)" : ""));
-                String head = o.isNewer() ? "New build " + o.version : o.isRunning() && o.versionCode <= Ota.runningKernelDate() ? "Up to date (" + o.version + ")" : "Build " + o.version;
-                info.setText(head + "  •  " + size + "\n" + o.changelog);
+                name.setText(o.name);
+                big.setText(o.version);
+                boolean upToDate = o.isRunning() && o.versionCode <= Ota.runningKernelDate();
+                if (o.isNewer()) { badge = "NEW"; bc = GREEN; } else if (o.isRunning()) badge = "INSTALLED";
+                st = new String[][]{{"Root", o.id.isEmpty() ? "APatch" : o.id}, {"Size", size},
+                    {"Status", o.isNewer() ? "Update" : upToDate ? "Current" : "Available", String.valueOf(o.isNewer() ? GREEN : TEXT)}};
+                info.setText(o.changelog);
             } else {
                 name.setText("Ultimate ROM");
-                info.setText(o.isNewer() ? "New version v" + o.version + " (" + o.date + ")\nSecurity patch: " + o.patch + "\nSize: " + size + "\n\n" + o.changelog
-                                         : "v" + o.version + " installed — up to date.");
+                if (o.isNewer()) {
+                    badge = "UPDATE"; bc = GREEN; big.setText("v" + o.version);
+                    st = new String[][]{{"Released", o.date}, {"Patch", o.patch}, {"Size", size}};
+                    info.setText(o.changelog);
+                } else {
+                    badge = "UP TO DATE"; big.setText("v" + o.version);
+                    st = new String[][]{{"Released", o.date}, {"Patch", o.patch}};
+                    info.setText("You're running the latest Ultimate ROM.");
+                }
             }
-            cards.addView(name); cards.addView(info); cards.addView(bar);
+            if (badge != null) top.addView(badge(badge, bc));
+            c.addView(top); c.addView(big); c.addView(stats(st)); c.addView(divider()); c.addView(info); c.addView(bar);
+            target.addView(c);
             // ROM: button only when newer. Kernels: always offered (switch variant / reinstall), labelled accordingly.
-            if (o.manager) { action.setText("Install app"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
-            else if (o.recovery) { action.setText("Install this recovery"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
+            if (o.manager) action.setText("Install app");
+            else if (o.recovery) action.setText("Install this recovery");
             else if (!o.kernel && !o.isNewer()) return;
-            if (o.kernel && !o.isNewer()) { action.setText(o.isRunning() ? "Reinstall" : "Install this kernel"); action.setBackgroundColor(0xFF555555); action.setTextColor(0xFFEEEEEE); }
-            cards.addView(action);
+            if (o.kernel && !o.isNewer()) action.setText(o.isRunning() ? "Reinstall" : "Install this kernel");
+            if (o.manager || o.recovery || (o.kernel && !o.isNewer())) { Button sec = pill(action.getText().toString(), 0, TEXT, true); sec.setOnClickListener(v -> onAction()); swap(sec); }
+            c.addView(action);
             if (DownloadService.active(key)) watch();
             else if (complete()) action.setText("Verify & install");
             else if (DownloadService.part(file()).length() > 0 && ota.size > 0)
                 action.setText("Resume download (" + (DownloadService.part(file()).length() * 100 / ota.size) + "%)");
         }
+
+        /** Secondary entries (reinstall / other variants / apps) get the outline pill instead of the cyan one. */
+        private void swap(Button sec) { action = sec; }
 
         File file() { return new File(getExternalFilesDir(null), ota.file); }
         boolean complete() { File f = file(); return ota.size > 0 && f.exists() && f.length() == ota.size; }
@@ -218,49 +340,54 @@ public class MainActivity extends Activity {
         }
     }
 
-    /** Ultimate Settings section: animation speed, CPU profile, memory profile. */
+    /** Tools tab: Ultimate Settings, Dual apps / recovery, support, more from the developer. */
     private void addTweaks(LinearLayout l, int pad) {
-        TextView h = new TextView(this); h.setText("Ultimate Settings"); h.setTextSize(22); h.setTextColor(0xFFEEEEEE);
-        h.setPadding(0, pad * 2, 0, pad / 2); l.addView(h);
-        addChoice(l, "Animation speed", Tweaks.ANIM, "anim", 1, i -> Tweaks.animCmd(i));
-        addChoice(l, "CPU profile", Tweaks.CPU, "cpu", 1, i -> Tweaks.cpuCmd(i));
-        addChoice(l, "Memory profile", Tweaks.MEM, "mem", 1, i -> Tweaks.memCmd(i));
-        TextView n = new TextView(this); n.setTextColor(0xFF999999); n.setTextSize(13); n.setPadding(0, pad, 0, 0);
-        n.setText("Changes apply right away (root needed) and are re-applied after every reboot.");
-        l.addView(n);
+        l.addView(section("ULTIMATE SETTINGS"));
+        LinearLayout c = card(); l.addView(c);
+        addChoice(c, "Animation speed", Tweaks.ANIM, "anim", 1, i -> Tweaks.animCmd(i));
+        addChoice(c, "CPU profile", Tweaks.CPU, "cpu", 1, i -> Tweaks.cpuCmd(i));
+        addChoice(c, "Memory profile", Tweaks.MEM, "mem", 1, i -> Tweaks.memCmd(i));
+        TextView n = text("Applies right away (root needed) and is re-applied after every reboot.", 13, SUB, null); n.setPadding(0, dp(14), 0, 0);
+        c.addView(n);
 
-        Button da = new Button(this); da.setText("Dual apps (any app)"); da.setTextColor(0xFF000000); da.setBackgroundColor(0xFF81C784);
-        LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(-1, -2); dp.topMargin = pad * 2; da.setLayoutParams(dp);
-        da.setOnClickListener(v -> dualApps());
-        l.addView(da);
-
-        Button rr = new Button(this); rr.setText("Reboot to recovery"); rr.setTextColor(0xFF000000); rr.setBackgroundColor(0xFFFFB74D);
-        LinearLayout.LayoutParams rp = new LinearLayout.LayoutParams(-1, -2); rp.topMargin = pad / 2; rr.setLayoutParams(rp);
+        l.addView(section("TOOLS"));
+        LinearLayout t = card(); l.addView(t);
+        t.addView(text("Dual apps", 18, TEXT, BOLD));
+        t.addView(text("Clone any app into Samsung's Dual apps profile.", 14, SUB, null));
+        Button da = pill("Choose apps", ACCENT, 0xFF000000, false); da.setOnClickListener(v -> dualApps()); t.addView(da);
+        t.addView(divider());
+        t.addView(text("Recovery", 18, TEXT, BOLD));
+        t.addView(text("Tip: add the \"Recovery\" tile to your quick panel.", 14, SUB, null));
+        Button rr = pill("Reboot to recovery", 0, TEXT, true);
         rr.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Reboot to recovery?")
-            .setMessage("The phone will restart into recovery.\nTip: add the \"Recovery\" tile to your quick panel for one-tap access.")
+            .setMessage("The phone will restart into recovery.")
             .setPositiveButton("Reboot", (d, w) -> new Thread(() -> {
                 int rc = Ota.su("sync; reboot recovery");
                 if (rc != 0) ui.post(() -> Toast.makeText(this, "Root denied - allow Ultimate ROM in your root manager", Toast.LENGTH_LONG).show());
             }).start())
             .setNegativeButton("Cancel", null).show());
-        l.addView(rr);
+        t.addView(rr);
 
-        Button br = new Button(this); br.setText("Send bug report"); br.setTextColor(0xFF000000); br.setBackgroundColor(0xFFFFB74D);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(-1, -2); lp.topMargin = pad * 2; br.setLayoutParams(lp);
-        br.setOnClickListener(v -> askBugReport());
-        l.addView(br);
+        l.addView(section("SUPPORT"));
+        LinearLayout s = card(); l.addView(s);
+        s.addView(text("Found a bug?", 18, TEXT, BOLD));
+        s.addView(text("Send logs to the developer, then post your report ID in the Telegram group.", 14, SUB, null));
+        Button br = pill("Send bug report", 0, TEXT, true); br.setOnClickListener(v -> askBugReport()); s.addView(br);
 
-        Button md = new Button(this); md.setText("More from the developer"); md.setTextColor(0xFF000000); md.setBackgroundColor(0xFF90CAF9);
-        LinearLayout.LayoutParams mp = new LinearLayout.LayoutParams(-1, -2); mp.topMargin = pad / 2; md.setLayoutParams(mp);
-        md.setOnClickListener(v -> new AlertDialog.Builder(this).setTitle("Revenue Rocket Pro")
-            .setMessage("Automated crypto trading platform by the Ultimate ROM developer.\n\n"
-                + "Trading crypto is risky - you can lose money. Only use funds you can afford to lose.")
-            .setPositiveButton("Open website", (d, w) -> {
-                try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.revenuerocketpro.com/index.html"))); }
-                catch (Exception e) { Toast.makeText(this, "No browser found", Toast.LENGTH_SHORT).show(); }
-            })
-            .setNegativeButton("Close", null).show());
-        l.addView(md);
+        l.addView(section("MORE FROM THE DEVELOPER"));
+        LinearLayout m = card(); l.addView(m);
+        LinearLayout mt = new LinearLayout(this); mt.setGravity(Gravity.CENTER_VERTICAL);
+        mt.addView(text("Revenue Rocket Pro", 18, TEXT, BOLD), new LinearLayout.LayoutParams(0, -2, 1)); mt.addView(badge("CRYPTO", ORANGE));
+        m.addView(mt);
+        m.addView(text("Automated crypto trading platform by the Ultimate ROM developer.", 14, SUB, null));
+        TextView risk = text("Trading crypto is risky - you can lose money. Only use funds you can afford to lose.", 12, ORANGE, null);
+        risk.setPadding(0, dp(8), 0, 0); m.addView(risk);
+        Button md = pill("Open website", 0, ACCENT, true);
+        md.setOnClickListener(v -> {
+            try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.revenuerocketpro.com/index.html"))); }
+            catch (Exception e) { Toast.makeText(this, "No browser found", Toast.LENGTH_SHORT).show(); }
+        });
+        m.addView(md);
     }
 
     /** Dual Messenger for any app: tick apps to clone them into Samsung's Dual apps profile. */
@@ -318,14 +445,20 @@ public class MainActivity extends Activity {
             .setNegativeButton("Cancel", null).show();
     }
 
+    /** Segmented chips (like the app's filter pills) instead of plain radio buttons. */
     private void addChoice(LinearLayout l, String label, String[] items, String key, int def, java.util.function.IntFunction<String> cmd) {
-        TextView t = new TextView(this); t.setText(label); t.setTextColor(0xFFBBBBBB); t.setTextSize(15);
-        t.setPadding(0, 24, 0, 4); l.addView(t);
+        TextView t = text(label, 14, SUB, MED); t.setPadding(0, l.getChildCount() == 0 ? 0 : dp(16), 0, dp(8)); l.addView(t);
         RadioGroup g = new RadioGroup(this); g.setOrientation(RadioGroup.HORIZONTAL);
+        g.setBackground(round(BG, 100)); g.setPadding(dp(4), dp(4), dp(4), dp(4));
         int sel = Tweaks.prefs(this).getInt(key, def);
         for (int i = 0; i < items.length; i++) {
-            RadioButton r = new RadioButton(this); r.setText(items[i]); r.setTextColor(0xFFEEEEEE); r.setId(1000 + i);
-            g.addView(r); if (i == sel) r.setChecked(true);
+            RadioButton r = new RadioButton(this); r.setId(1000 + i); r.setButtonDrawable(null);
+            r.setText(items[i].replace(" (default)", "").replace(" (Samsung)", "")); r.setGravity(Gravity.CENTER); r.setTextSize(13); r.setTypeface(MED);
+            r.setTextColor(new ColorStateList(new int[][]{{android.R.attr.state_checked}, {}}, new int[]{0xFF000000, TEXT}));
+            StateListDrawable bg = new StateListDrawable();
+            bg.addState(new int[]{android.R.attr.state_checked}, round(ACCENT, 100)); bg.addState(new int[]{}, round(0x00000000, 100));
+            r.setBackground(bg); r.setPadding(dp(6), dp(10), dp(6), dp(10));
+            g.addView(r, new RadioGroup.LayoutParams(0, -2, 1)); if (i == sel) r.setChecked(true);
         }
         g.setOnCheckedChangeListener((grp, id) -> {
             int i = id - 1000; Tweaks.prefs(this).edit().putInt(key, i).apply();
