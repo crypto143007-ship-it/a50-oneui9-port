@@ -7,7 +7,9 @@ cp $M/bin/hw/vendor.samsung.hardware.biometrics.face-service $T/system/vendor/bi
 for t in 5345435f4652 42494f535542; do cp $M/tee/00000000-0000-0000-0000-$t $T/system/vendor/tee/ 2>/dev/null; done
 have() { [ -e "$V/lib64/$1" ] || [ -e "$S/lib64/$1" ] || [ -e "$S/system_ext/lib64/$1" ] || ls $S/apex/*/lib64/$1 >/dev/null 2>&1; }
 Q=("$T/system/vendor/bin/hw/vendor.samsung.hardware.biometrics.face-service" "$M/lib64/libFaceService.so"); declare -A SEEN; ADD=()
-cp $M/lib64/libFaceService.so $T/system/vendor/lib64/; ADD+=(libFaceService.so)
+# libFaceService + its face engine must be the same (M12) version
+for l in libFaceService.so libsecfr_engine.so; do cp $M/lib64/$l $T/system/vendor/lib64/; ADD+=($l); done
+Q+=("$M/lib64/libsecfr_engine.so")
 while [ ${#Q[@]} -gt 0 ]; do
   f=${Q[0]}; Q=("${Q[@]:1}")
   for n in $(readelf -d "$f" 2>/dev/null | grep NEEDED | grep -oE '\[[^]]+\]' | tr -d '[]'); do
@@ -28,5 +30,13 @@ while [ ${#Q[@]} -gt 0 ]; do
   done
 done
 echo "added libs: ${ADD[*]}"
-printf 'id=ur_face_test\nname=UR face unlock (M12 stack test)\nversion=v3\nversionCode=3\nauthor=Ultimate ROM\ndescription=test\n' > $T/module.prop
+# init refuses to start a service whose binary has the generic vendor_file label: relabel at post-fs-data
+LBL=$(grep -h 'biometrics\.face-service' $V/etc/selinux/*file_contexts 2>/dev/null | awk '{print $2}' | head -1); LBL=${LBL:-u:object_r:hal_face_default_exec:s0}
+echo "service label: $LBL"
+cat > $T/post-fs-data.sh <<PFD
+MODDIR=\${0%/*}
+chcon $LBL \$MODDIR/system/vendor/bin/hw/vendor.samsung.hardware.biometrics.face-service
+chcon u:object_r:vendor_file:s0 \$MODDIR/system/vendor/lib64/*
+PFD
+printf 'id=ur_face_test\nname=UR face unlock (M12 stack test)\nversion=v4\nversionCode=4\nauthor=Ultimate ROM\ndescription=test\n' > $T/module.prop
 (cd $T && rm -f ~/UR_face_test.zip && zip -qr ~/UR_face_test.zip .) && echo "OK ~/UR_face_test.zip"
