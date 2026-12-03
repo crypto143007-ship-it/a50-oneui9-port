@@ -245,6 +245,9 @@ public class MainActivity extends Activity {
             if (o.kernel && !o.isNewer()) action.setText(o.isRunning() ? "Reinstall" : "Install this kernel");
             if (o.manager || o.recovery || (o.kernel && !o.isNewer())) { Button sec = pill(action.getText().toString(), 0, TEXT, true); sec.setOnClickListener(v -> onAction()); swap(sec); }
             c.addView(action);
+            if (o.kernel && o.bootUrl != null) {
+                Button bi = pill("boot.img for APatch", 0, ACCENT, true); bi.setOnClickListener(v -> bootImg()); c.addView(bi);
+            }
             if (DownloadService.active(key)) watch();
             else if (complete()) action.setText("Verify & install");
             else if (DownloadService.part(file()).length() > 0 && ota.size > 0)
@@ -253,6 +256,21 @@ public class MainActivity extends Activity {
 
         /** Secondary entries (reinstall / other variants / apps) get the outline pill instead of the cyan one. */
         private void swap(Button sec) { action = sec; }
+
+        /** APatch users patch the plain boot.img in the APatch app - save it to Downloads where its file picker looks. */
+        void bootImg() {
+            try {
+                DownloadManager.Request r = new DownloadManager.Request(Uri.parse(ota.bootUrl))
+                    .setTitle(ota.bootFile).setDescription("Ultimate Kernel boot.img for APatch")
+                    .setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED)
+                    .setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS, ota.bootFile);
+                ((DownloadManager) getSystemService(DOWNLOAD_SERVICE)).enqueue(r);
+                new AlertDialog.Builder(MainActivity.this).setTitle("Downloading boot.img")
+                    .setMessage("Saving " + ota.bootFile + " to your Download folder.\n\nWhen it's done:\n1. Open APatch \u2192 Patch \u2192 select the boot image\n"
+                        + "2. Pick " + ota.bootFile + " from Download\n3. Flash the patched image (apatch_patched_*.img) to boot in recovery")
+                    .setPositiveButton("OK", null).show();
+            } catch (Exception e) { Toast.makeText(MainActivity.this, "Download failed: " + e.getMessage(), Toast.LENGTH_LONG).show(); }
+        }
 
         File file() { return new File(getExternalFilesDir(null), ota.file); }
         boolean complete() { File f = file(); return ota.size > 0 && f.exists() && f.length() == ota.size; }

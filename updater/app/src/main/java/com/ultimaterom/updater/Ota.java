@@ -17,6 +17,7 @@ public class Ota {
     /** Kernel entries: id (variant tag in uname, e.g. "KSU"; "" = main build), name for the card. */
     public boolean kernel, recovery, manager; public String id = "", name = "";
     public java.util.List<Ota> managers = new java.util.ArrayList<>();    // "managers" (root manager APKs)
+    public String bootUrl, bootFile;   // kernels: plain boot.img for patching in APatch (main kernel only)
     public java.util.List<Ota> kernels = new java.util.ArrayList<>();     // on the ROM entry: "kernels" in update.json
     public java.util.List<Ota> recoveries = new java.util.ArrayList<>();  // "recoveries" (flashable zips)
 
@@ -44,6 +45,8 @@ public class Ota {
             x.date = k.optString("date"); x.url = k.getString("url"); x.md5 = k.getString("md5").toLowerCase();
             x.size = k.optLong("size"); x.changelog = k.optString("changelog");
             x.file = k.optString("filename", "Ultimate_Kernel_A50_" + (x.id.isEmpty() ? "" : x.id + "_") + x.version + ".zip");
+            JSONObject bi = k.optJSONObject("boot_img");
+            if (bi != null && !bi.optString("url").isEmpty()) { x.bootUrl = bi.optString("url"); x.bootFile = bi.optString("filename", "boot.img"); }
             o.kernels.add(x);
         }
         for (String list : new String[]{"recoveries", "managers"}) {
