@@ -1,0 +1,3 @@
+NOTE: v2.5 is mainly for CANADIAN A50 models (SM-A505W). If your Wi-Fi already works on v2.4, there's nothing new here for you - you can wait for v2.6.
+
+Wi-Fi now auto-detects the A50 hardware variant. Single-FEM models (SM-A505F/G) and dual-FEM models (SM-A505W, Canada) each get the correct radio config automatically at boot. This fixes Wi-Fi not working on A505W. No action needed - the right config is picked from your phone's real model.
