@@ -19,9 +19,9 @@ while [ ${#Q[@]} -gt 0 ]; do
     if [ -f "$M/lib64/$n" ]; then cp "$M/lib64/$n" $T/system/vendor/lib64/; ADD+=("$n"); Q+=("$M/lib64/$n"); continue; fi
     # Android 12 "-ndk_platform" libs were renamed "-ndk" later (same interface version) - ship a renamed copy.
     # graphics.common: take the lowest version >= the one asked for (stable AIDL keeps older symbols).
-    if [[ "$n" == *-ndk_platform.so ]]; then
-      base=${n%-V*-ndk_platform.so}; want=$(echo "$n" | grep -oE 'V[0-9]+' | tail -1 | tr -d V); src=""
-      for d in "$V/lib64" "$M/../system/system/lib64" "$S/lib64" ~/SuperRs-Kitchen_Linux-64_v3.2.2.2/superr_android17/vendor/lib64; do
+    if [[ "$n" == *-ndk_platform.so || "$n" == *-V[0-9]*-ndk.so ]]; then
+      base=${n%-V*-ndk*.so}; want=$(echo "$n" | grep -oE 'V[0-9]+' | tail -1 | tr -d V); src=""
+      for d in "$V/lib64" "$M/../system/system/lib64" "$S/lib64" ~/SuperRs-Kitchen_Linux-64_v3.2.2.2/superr_android17/vendor/lib64 ~/SuperRs-Kitchen_Linux-64_v3.2.2.2/superr_a50_m12/system/system/lib64 ~/s26fe_stock/fs/lib64; do
         for v in $(seq $want 9); do [ -f "$d/$base-V$v-ndk.so" ] && { src="$d/$base-V$v-ndk.so"; break 2; }; done
       done
       if [ -n "$src" ]; then cp "$src" "$T/system/vendor/lib64/$n"; ADD+=("$n<-$(basename $src)"); Q+=("$src"); continue; fi
