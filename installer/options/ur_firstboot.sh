@@ -4,8 +4,6 @@ C=/data/ur_choices; [ -f $C ] || C=/cache/ur_choices; [ -f $C ] && . $C
 settings put global hidden_api_policy 1
 # v2.3: 5 GHz hotspot (SoftapOverlay rebuilt; Samsung caches chip 5G support as false)
 settings put secure wifi_ap_chip_support5g true
-# v2.4 (#10): hide the second "Files" launcher icon (Android DocumentsUI) - My Files stays; the file picker keeps working
-for p in com.google.android.documentsui com.android.documentsui; do pm disable --user 0 $p/com.android.documentsui.LauncherActivity >/dev/null 2>&1; done
 if [ "$setupwiz" = 1 ]; then
   # Samsung setup wizard chosen: leave the phone "not set up" - the wizard marks it done itself
   :
