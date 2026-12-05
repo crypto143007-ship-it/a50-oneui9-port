@@ -1,3 +1,4 @@
 Wi-Fi: A50's own Wi-Fi/Bluetooth chip config (was the A51's) - all networks show up again and connections are stable. Thanks to the tester who found it.
 Ultimate ROM app redesign: new dark look, bottom tabs (Home, Kernels, Downloads, Tools), boot.img for APatch download in the app, "More from the developer".
 Only one Files app icon now (Samsung My Files); the Android file picker still works everywhere.
+Samsung DeX works wirelessly (to a smart TV / Miracast screen).
