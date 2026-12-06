@@ -1,5 +1,6 @@
-NOTE: v2.5 is mainly for CANADIAN A50 models (SM-A505W). If your Wi-Fi already works on v2.4, there's nothing new here for you - you can wait for v2.6.
+NOTE: Canadian A50 owners (SM-A505W) - v2.5 fixes your Wi-Fi. Everyone else gets the RAM tuning, touch boost, and cleanups below.
 
 Wi-Fi now auto-detects the A50 hardware variant. Single-FEM models (SM-A505F/G) and dual-FEM models (SM-A505W, Canada) each get the correct radio config automatically at boot. This fixes Wi-Fi not working on A505W. No action needed - the right config is picked from your phone's real model.
-Hidden the Note Assist and on-device AI writing buttons that could not work on the A50 (no AI chip). The Galaxy AI menu stays.
+RAM/swap is now sized to your variant: 4 GB models get 4 GB of zram swap, 6 GB models get 6 GB. It's set at boot (before swap turns on), so there's no risk to swap and no extra module to install. Multitasking memory tuning improved too. You can see your variant and zram size in the app under Tools - Memory profile. Thanks to rammaster for the RAM variant module that inspired this.
 Touch responsiveness boost - snappier scrolling and UI; tune it under CPU profile (Battery / Balanced / Performance).
+Hidden the Note Assist and on-device AI writing buttons that could not work on the A50 (no AI chip). The Galaxy AI menu stays.
