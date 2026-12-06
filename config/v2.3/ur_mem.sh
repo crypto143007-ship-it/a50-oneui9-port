@@ -1,28 +1,40 @@
 #!/system/bin/sh
 # Ultimate ROM memory/multitask tuning, run by init 10 s after boot completes.
-# Port of lecilo2605's "A50 Balanced Multitask v11.0" service.sh (same values, same timing):
-# Samsung's own init re-applies its defaults during boot, so this runs after it and
-# restarts LMKD so the new limits take effect. ro.* values live in build.prop.
+# Base: lecilo2605 A50 Balanced Multitask v11.0. v2.5: variant-aware (4GB/6GB) VM + ZRAM sizing,
+# folding in do777/rammaster's A50 RAM V12 tuning. ro.* DHA/Chimera props stay in build.prop.
 LOG=/data/local/tmp/ur_mem.log
 exec > "$LOG" 2>&1
 sleep 10
-echo "=== Ultimate ROM memory tuning $(date) ==="
 
-# swappiness / vfs_cache_pressure: the Ultimate ROM app's memory profile wins if set
-SW=100; VFS=80
+# --- detect RAM variant ---
+MEMKB=$(grep -m1 MemTotal /proc/meminfo | tr -dc 0-9)
+if [ "${MEMKB:-0}" -ge 4800000 ] 2>/dev/null; then
+  RAMV=6; SW=75;  VFS=80;  MINFREE=57344; EXTRAFREE=32768; WMSF=45; DIRTYR=15; DIRTYBG=5; ZMB=6144
+else
+  RAMV=4; SW=100; VFS=100; MINFREE=40960; EXTRAFREE=24576; WMSF=60; DIRTYR=10; DIRTYBG=3; ZMB=4096
+fi
+echo "=== Ultimate ROM memory tuning $(date) ==="
+echo "MemTotal=${MEMKB}kB  variant=${RAMV}GB  target zram=${ZMB}MB"
+
+# the Ultimate ROM app's memory profile (/data/ur_vm) overrides swappiness/vfs if the user set it
 [ -f /data/ur_vm ] && read SW VFS < /data/ur_vm
+
 vm() { echo "$2" > /proc/sys/vm/$1 2>/dev/null && echo "vm.$1=$2"; }
-vm swappiness $SW
-vm direct_swappiness 0
-vm extra_free_kbytes 16384
-vm min_free_kbytes 8192
-vm watermark_scale_factor 25
-vm vfs_cache_pressure $VFS
-vm page-cluster 0
-vm dirty_ratio 15
-vm dirty_background_ratio 5
-vm dirty_expire_centisecs 3000
-vm dirty_writeback_centisecs 500
+apply_vm() {
+  vm swappiness $SW
+  vm direct_swappiness 0
+  vm min_free_kbytes $MINFREE
+  vm extra_free_kbytes $EXTRAFREE
+  vm watermark_scale_factor $WMSF
+  vm vfs_cache_pressure $VFS
+  vm page-cluster 0
+  vm dirty_ratio $DIRTYR
+  vm dirty_background_ratio $DIRTYBG
+  vm dirty_expire_centisecs 2000
+  vm dirty_writeback_centisecs 500
+  vm overcommit_memory 1
+}
+apply_vm
 
 echo "[+] 128 cached processes"
 setprop sys.config.max_cached_processes 128
@@ -34,20 +46,53 @@ echo "[+] swap / LMKD levels"
 setprop sys.lmk.slmk_new_swap_free_low 5
 setprop sys.lmk.minfree_levels "12288:0,16384:100,20480:200,24576:250,40960:900,57344:950"
 
-echo "[+] cached apps freezer off"
+echo "[+] cached apps freezer off (Lecilo multitask - keep apps live)"
 settings put global cached_apps_freezer disabled
 setprop persist.sys.cached_apps_freezer disabled
 device_config put activity_manager use_freezer false
 
+# --- ZRAM: resize to variant size, SAFE (any failure keeps the current swap untouched) ---
+ZBYTES=$((ZMB * 1024 * 1024))
+CUR=$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)
+echo "[+] zram: current=${CUR}B target=${ZBYTES}B"
+if [ -e /sys/block/zram0/disksize ] && [ "$CUR" != "$ZBYTES" ]; then
+  ALGO=$(awk -F'[][]' 'NF>1{print $2}' /sys/block/zram0/comp_algorithm 2>/dev/null)
+  if swapoff /dev/block/zram0 2>/dev/null; then
+    echo 1 > /sys/block/zram0/reset 2>/dev/null
+    [ -n "$ALGO" ] && echo "$ALGO" > /sys/block/zram0/comp_algorithm 2>/dev/null
+    if echo "$ZBYTES" > /sys/block/zram0/disksize 2>/dev/null; then
+      mkswap /dev/block/zram0 >/dev/null 2>&1
+      if swapon /dev/block/zram0 2>/dev/null; then
+        echo "zram resized to ${ZMB}MB (algo ${ALGO:-default})"
+      else
+        # swapon failed - restore original size so the device still has swap
+        echo 1 > /sys/block/zram0/reset 2>/dev/null; [ -n "$ALGO" ] && echo "$ALGO" > /sys/block/zram0/comp_algorithm 2>/dev/null
+        echo "$CUR" > /sys/block/zram0/disksize 2>/dev/null; mkswap /dev/block/zram0 >/dev/null 2>&1; swapon /dev/block/zram0 2>/dev/null
+        echo "!! resize swapon failed - restored ${CUR}B"
+      fi
+    fi
+  else
+    echo "!! zram in use (swapoff failed) - kept ${CUR}B, no risk taken"
+  fi
+fi
+
 echo "[+] restart LMKD"
 setprop ctl.restart lmkd
-sleep 3
-vm swappiness $SW
-vm extra_free_kbytes 16384
-vm min_free_kbytes 8192
+sleep 4
+apply_vm
+
+# --- guard window: Samsung init re-applies its own vm values for ~2-3 min after boot ---
+echo "[+] guard window (3 min)"
+n=0
+while [ "$n" -lt 6 ]; do
+  sleep 30
+  vm swappiness $SW; vm extra_free_kbytes $EXTRAFREE; vm watermark_scale_factor $WMSF; vm min_free_kbytes $MINFREE
+  n=$((n+1))
+done
 
 echo "=== check ==="
-echo "swappiness $(cat /proc/sys/vm/swappiness)  max_cached $(getprop sys.config.max_cached_processes)  bg_limit $(getprop ro.sys.fw.bg_apps_limit)"
+echo "variant ${RAMV}GB  swappiness $(cat /proc/sys/vm/swappiness)  max_cached $(getprop sys.config.max_cached_processes)"
+echo "min_free $(cat /proc/sys/vm/min_free_kbytes)  extra_free $(cat /proc/sys/vm/extra_free_kbytes)  wmsf $(cat /proc/sys/vm/watermark_scale_factor)"
 echo "dha cached/empty $(getprop ro.slmk.dha_cached_max)/$(getprop ro.slmk.dha_empty_max)  chimera $(getprop ro.slmk.chimera_strategy_4gb)"
-echo "zram $(cat /sys/block/zram0/disksize 2>/dev/null) bytes"
+echo "zram $(cat /sys/block/zram0/disksize 2>/dev/null) bytes  swaps:"; cat /proc/swaps
 echo "=== done ==="
