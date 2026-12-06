@@ -367,6 +367,27 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Live RAM variant + zram size. Both nodes are world-readable, so no root needed.
+     *  Long math here is 64-bit (unlike the phone shell), so no overflow. */
+    private String ramInfo() {
+        long memKb = readLong("/proc/meminfo", "MemTotal:");       // kB
+        long diskB = readLong("/sys/block/zram0/disksize", null);  // bytes
+        String variant = memKb >= 4800000 ? "6 GB variant" : "4 GB variant";
+        String zram = diskB > 0 ? (diskB / 1048576) + " MB" : "off";
+        return "RAM: " + variant + "  ·  zram " + zram;
+    }
+
+    private long readLong(String path, String key) {
+        try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path))) {
+            String line;
+            while ((line = r.readLine()) != null) {
+                if (key == null) return Long.parseLong(line.trim());
+                if (line.startsWith(key)) return Long.parseLong(line.trim().split("\\s+")[1]);
+            }
+        } catch (Exception e) {}
+        return -1;
+    }
+
     /** Tools tab: Ultimate Settings, Dual apps / recovery, support, more from the developer. */
     private void addTweaks(LinearLayout l, int pad) {
         l.addView(section("ULTIMATE SETTINGS"));
@@ -374,6 +395,7 @@ public class MainActivity extends Activity {
         addChoice(c, "Animation speed", Tweaks.ANIM, "anim", 1, i -> Tweaks.animCmd(i));
         addChoice(c, "CPU profile", Tweaks.CPU, "cpu", 1, i -> Tweaks.cpuCmd(i));
         addChoice(c, "Memory profile", Tweaks.MEM, "mem", 1, i -> Tweaks.memCmd(i));
+        TextView ram = text(ramInfo(), 13, ACCENT, MONO); ram.setPadding(0, dp(12), 0, 0); c.addView(ram);
         TextView n = text("Applies right away (root needed) and is re-applied after every reboot.", 13, SUB, null); n.setPadding(0, dp(14), 0, 0);
         c.addView(n);
 
