@@ -20,16 +20,38 @@ public class Tweaks {
 
     static String cpuCmd(int i) {
         String p4 = "/sys/devices/system/cpu/cpufreq/policy4", p0 = "/sys/devices/system/cpu/cpufreq/policy0";
+        String base;
         switch (i) {
             case 0:  // Battery: cap big cores at 1.77 GHz, slower ramp-up
-                return "echo 1768000 > " + p4 + "/scaling_max_freq; echo 1040000 > " + p4 + "/scaling_min_freq; "
-                     + "echo 8000 > " + p4 + "/energy_adaptive/up_rate_limit_us; echo 4000 > " + p0 + "/energy_adaptive/up_rate_limit_us";
+                base = "echo 1768000 > " + p4 + "/scaling_max_freq; echo 1040000 > " + p4 + "/scaling_min_freq; "
+                     + "echo 8000 > " + p4 + "/energy_adaptive/up_rate_limit_us; echo 4000 > " + p0 + "/energy_adaptive/up_rate_limit_us"; break;
             case 2:  // Performance: full speed, fast ramp-up
-                return "echo 2314000 > " + p4 + "/scaling_max_freq; echo 1248000 > " + p4 + "/scaling_min_freq; "
-                     + "echo 500 > " + p4 + "/energy_adaptive/up_rate_limit_us; echo 500 > " + p0 + "/energy_adaptive/up_rate_limit_us";
+                base = "echo 2314000 > " + p4 + "/scaling_max_freq; echo 1248000 > " + p4 + "/scaling_min_freq; "
+                     + "echo 500 > " + p4 + "/energy_adaptive/up_rate_limit_us; echo 500 > " + p0 + "/energy_adaptive/up_rate_limit_us"; break;
             default: // Balanced = kernel defaults
-                return "echo 2314000 > " + p4 + "/scaling_max_freq; echo 1040000 > " + p4 + "/scaling_min_freq; "
-                     + "echo 4000 > " + p4 + "/energy_adaptive/up_rate_limit_us; echo 4000 > " + p0 + "/energy_adaptive/up_rate_limit_us";
+                base = "echo 2314000 > " + p4 + "/scaling_max_freq; echo 1040000 > " + p4 + "/scaling_min_freq; "
+                     + "echo 4000 > " + p4 + "/energy_adaptive/up_rate_limit_us; echo 4000 > " + p0 + "/energy_adaptive/up_rate_limit_us"; break;
+        }
+        return base + "; " + touchCmd(i);
+    }
+
+    static String w(String node, String val) { return "echo '" + val + "' > " + node + " 2>/dev/null; "; }
+
+    /** Touch responsiveness: tune Samsung input_booster (big cluster + memory boost on touch).
+     *  Stock A50 only boosts big cluster to 1.14 GHz with no memory boost; we raise both.
+     *  Tied to the CPU profile so battery users keep stock, performance users get the max. */
+    static String touchCmd(int i) {
+        String t = "/sys/class/input_booster/touch", m = "/sys/class/input_booster/multitouch";
+        switch (i) {
+            case 0:  // Battery: restore stock A50 boost (no extra drain)
+                return w(t, "1 1144000 806000 0 0 1 0") + w(t, "2 1144000 806000 0 0 1 0") + w(t, "3 936000 806000 0 0 1 0")
+                     + w(m, "1 1144000 806000 0 0 1 0") + w(m, "2 936000 806000 0 0 1 0");
+            case 2:  // Performance: max big cluster (2.31 GHz) + max memory (1.79 GHz) on touch
+                return w(t, "1 2314000 1456000 1794000 0 1 0") + w(t, "2 2314000 1456000 1794000 0 1 0") + w(t, "3 1534000 1053000 1014000 0 1 0")
+                     + w(m, "1 2314000 1456000 1794000 0 1 0") + w(m, "2 1534000 1053000 1014000 0 1 0");
+            default: // Balanced: big cluster 1.79 GHz + memory 1.54 GHz on touch (snappy, light)
+                return w(t, "1 1794000 806000 1539000 0 1 0") + w(t, "2 1794000 806000 1539000 0 1 0") + w(t, "3 1144000 806000 845000 0 1 0")
+                     + w(m, "1 2002000 806000 1539000 0 1 0") + w(m, "2 1144000 806000 845000 0 1 0");
         }
     }
 
