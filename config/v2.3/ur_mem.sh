@@ -9,9 +9,9 @@ sleep 10
 # --- detect RAM variant ---
 MEMKB=$(grep -m1 MemTotal /proc/meminfo | tr -dc 0-9)
 if [ "${MEMKB:-0}" -ge 4800000 ] 2>/dev/null; then
-  RAMV=6; SW=75;  VFS=80;  MINFREE=57344; EXTRAFREE=32768; WMSF=45; DIRTYR=15; DIRTYBG=5; ZMB=6144
+  RAMV=6; SW=75;  VFS=80;  MINFREE=57344; EXTRAFREE=32768; WMSF=45; DIRTYR=15; DIRTYBG=5; ZMB=6144; TGTB=6442450944
 else
-  RAMV=4; SW=100; VFS=100; MINFREE=40960; EXTRAFREE=24576; WMSF=60; DIRTYR=10; DIRTYBG=3; ZMB=4096
+  RAMV=4; SW=100; VFS=100; MINFREE=40960; EXTRAFREE=24576; WMSF=60; DIRTYR=10; DIRTYBG=3; ZMB=4096; TGTB=4294967296
 fi
 echo "=== Ultimate ROM memory tuning $(date) ==="
 echo "MemTotal=${MEMKB}kB  variant=${RAMV}GB  target zram=${ZMB}MB"
@@ -51,30 +51,28 @@ settings put global cached_apps_freezer disabled
 setprop persist.sys.cached_apps_freezer disabled
 device_config put activity_manager use_freezer false
 
-# --- ZRAM: resize to variant size, SAFE. Write the size with an "M" suffix so the kernel's
-#     memparse() handles it - plain bytes (4096*1024*1024 = 2^32) overflow the shell's 32-bit math to 0. ---
+# --- ZRAM: resize to variant size. ALL byte values are compared as STRINGS - the phone shell does
+#     32-bit signed math, so any arithmetic on GB-range byte counts overflows (3.75GB -> -256MB, 4GB -> 0). ---
 CURB=$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)
-CUR_MB=$((CURB / 1048576))
-echo "[+] zram: current=${CUR_MB}MB target=${ZMB}MB"
-if [ -n "$ZMB" ] && [ "$ZMB" -gt 0 ] && [ -e /sys/block/zram0/disksize ] && [ "$CUR_MB" != "$ZMB" ]; then
+echo "[+] zram: current=${CURB} target=${TGTB} (${ZMB}MB)"
+if [ -n "$TGTB" ] && [ -e /sys/block/zram0/disksize ] && [ "$CURB" != "$TGTB" ]; then
   ALGO=$(awk -F'[][]' 'NF>1{print $2}' /sys/block/zram0/comp_algorithm 2>/dev/null)
   if swapoff /dev/block/zram0 2>/dev/null; then
     echo 1 > /sys/block/zram0/reset 2>/dev/null
     [ -n "$ALGO" ] && echo "$ALGO" > /sys/block/zram0/comp_algorithm 2>/dev/null
-    echo "${ZMB}M" > /sys/block/zram0/disksize 2>/dev/null
-    NEW_MB=$(( $(cat /sys/block/zram0/disksize 2>/dev/null || echo 0) / 1048576 ))
+    echo "${ZMB}M" > /sys/block/zram0/disksize 2>/dev/null   # M suffix -> kernel memparse, no shell math
+    NEWB=$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)
     mkswap /dev/block/zram0 >/dev/null 2>&1
-    if [ "$NEW_MB" = "$ZMB" ] && swapon /dev/block/zram0 2>/dev/null; then
+    if [ "$NEWB" = "$TGTB" ] && swapon /dev/block/zram0 2>/dev/null; then
       echo "zram resized to ${ZMB}MB (algo ${ALGO:-default})"
     else
-      # anything wrong - restore the original size so the device always keeps swap
       swapoff /dev/block/zram0 2>/dev/null; echo 1 > /sys/block/zram0/reset 2>/dev/null
       [ -n "$ALGO" ] && echo "$ALGO" > /sys/block/zram0/comp_algorithm 2>/dev/null
-      echo "${CUR_MB}M" > /sys/block/zram0/disksize 2>/dev/null; mkswap /dev/block/zram0 >/dev/null 2>&1; swapon /dev/block/zram0 2>/dev/null
-      echo "!! resize failed (got ${NEW_MB}MB) - restored ${CUR_MB}MB"
+      echo "$CURB" > /sys/block/zram0/disksize 2>/dev/null; mkswap /dev/block/zram0 >/dev/null 2>&1; swapon /dev/block/zram0 2>/dev/null
+      echo "!! resize failed (got ${NEWB}) - restored ${CURB}"
     fi
   else
-    echo "!! zram in use (swapoff failed) - kept ${CUR_MB}MB, no risk taken"
+    echo "!! zram in use (swapoff failed) - kept ${CURB}, no risk"
   fi
 fi
 
