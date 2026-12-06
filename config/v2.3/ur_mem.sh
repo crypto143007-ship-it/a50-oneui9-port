@@ -51,28 +51,30 @@ settings put global cached_apps_freezer disabled
 setprop persist.sys.cached_apps_freezer disabled
 device_config put activity_manager use_freezer false
 
-# --- ZRAM: resize to variant size, SAFE (any failure keeps the current swap untouched) ---
-ZBYTES=$((ZMB * 1024 * 1024))
-CUR=$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)
-echo "[+] zram: current=${CUR}B target=${ZBYTES}B"
-if [ -e /sys/block/zram0/disksize ] && [ "$CUR" != "$ZBYTES" ]; then
+# --- ZRAM: resize to variant size, SAFE. Write the size with an "M" suffix so the kernel's
+#     memparse() handles it - plain bytes (4096*1024*1024 = 2^32) overflow the shell's 32-bit math to 0. ---
+CURB=$(cat /sys/block/zram0/disksize 2>/dev/null || echo 0)
+CUR_MB=$((CURB / 1048576))
+echo "[+] zram: current=${CUR_MB}MB target=${ZMB}MB"
+if [ -n "$ZMB" ] && [ "$ZMB" -gt 0 ] && [ -e /sys/block/zram0/disksize ] && [ "$CUR_MB" != "$ZMB" ]; then
   ALGO=$(awk -F'[][]' 'NF>1{print $2}' /sys/block/zram0/comp_algorithm 2>/dev/null)
   if swapoff /dev/block/zram0 2>/dev/null; then
     echo 1 > /sys/block/zram0/reset 2>/dev/null
     [ -n "$ALGO" ] && echo "$ALGO" > /sys/block/zram0/comp_algorithm 2>/dev/null
-    if echo "$ZBYTES" > /sys/block/zram0/disksize 2>/dev/null; then
-      mkswap /dev/block/zram0 >/dev/null 2>&1
-      if swapon /dev/block/zram0 2>/dev/null; then
-        echo "zram resized to ${ZMB}MB (algo ${ALGO:-default})"
-      else
-        # swapon failed - restore original size so the device still has swap
-        echo 1 > /sys/block/zram0/reset 2>/dev/null; [ -n "$ALGO" ] && echo "$ALGO" > /sys/block/zram0/comp_algorithm 2>/dev/null
-        echo "$CUR" > /sys/block/zram0/disksize 2>/dev/null; mkswap /dev/block/zram0 >/dev/null 2>&1; swapon /dev/block/zram0 2>/dev/null
-        echo "!! resize swapon failed - restored ${CUR}B"
-      fi
+    echo "${ZMB}M" > /sys/block/zram0/disksize 2>/dev/null
+    NEW_MB=$(( $(cat /sys/block/zram0/disksize 2>/dev/null || echo 0) / 1048576 ))
+    mkswap /dev/block/zram0 >/dev/null 2>&1
+    if [ "$NEW_MB" = "$ZMB" ] && swapon /dev/block/zram0 2>/dev/null; then
+      echo "zram resized to ${ZMB}MB (algo ${ALGO:-default})"
+    else
+      # anything wrong - restore the original size so the device always keeps swap
+      swapoff /dev/block/zram0 2>/dev/null; echo 1 > /sys/block/zram0/reset 2>/dev/null
+      [ -n "$ALGO" ] && echo "$ALGO" > /sys/block/zram0/comp_algorithm 2>/dev/null
+      echo "${CUR_MB}M" > /sys/block/zram0/disksize 2>/dev/null; mkswap /dev/block/zram0 >/dev/null 2>&1; swapon /dev/block/zram0 2>/dev/null
+      echo "!! resize failed (got ${NEW_MB}MB) - restored ${CUR_MB}MB"
     fi
   else
-    echo "!! zram in use (swapoff failed) - kept ${CUR}B, no risk taken"
+    echo "!! zram in use (swapoff failed) - kept ${CUR_MB}MB, no risk taken"
   fi
 fi
 
