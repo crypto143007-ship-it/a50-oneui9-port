@@ -1,13 +1,13 @@
 {
-  "version": "2.4",
-  "versionCode": 24,
-  "date": "2026-12-05",
+  "version": "2.5",
+  "versionCode": 25,
+  "date": "2026-12-06",
   "security_patch": "2026-09-05",
-  "filename": "Ultimate_Rom_OneUI9_A50_v2.4.zip",
-  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.4.zip/download",
-  "md5": "782280516616ed9252e8028f89c63dc5",
-  "size": 4038140441,
-  "changelog": "Wi-Fi: A50's own Wi-Fi/Bluetooth chip config (was the A51's) - all networks show up again and connections are stable. Thanks to the tester who found it. Ultimate ROM app redesign: new dark look, bottom tabs (Home, Kernels, Downloads, Tools), boot.img for APatch download in the app, \"More from the developer\". Only one Files app icon now (Samsung My Files); the Android file picker still works everywhere. Samsung DeX works wirelessly to smart TVs that accept screen casting (tested with a SmartCast TV). Widevine DRM starts again (its startup file was missing) - streaming apps like Netflix and Google Play DRM checks work.",
+  "filename": "Ultimate_Rom_OneUI9_A50_v2.5.zip",
+  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.5.zip/download",
+  "md5": "579ca3321d9b97c691562b146abd7c4d",
+  "size": 4038176975,
+  "changelog": "NOTE: Canadian A50 owners (SM-A505W) - v2.5 fixes your Wi-Fi. Everyone else gets the RAM tuning, touch boost, and cleanups below. Wi-Fi now auto-detects the A50 hardware variant. Single-FEM models (SM-A505F/G) and dual-FEM models (SM-A505W, Canada) each get the correct radio config automatically at boot. This fixes Wi-Fi not working on A505W. No action needed - the right config is picked from your phone's real model. RAM/swap is now sized to your variant: 4 GB models get 4 GB of zram swap, 6 GB models get 6 GB. It's set at boot (before swap turns on), so there's no risk to swap and no extra module to install. Multitasking memory tuning improved too. You can see your variant and zram size in the app under Tools - Memory profile. Thanks to rammaster for the RAM variant module that inspired this. Touch responsiveness boost - snappier scrolling and UI; tune it under CPU profile (Battery / Balanced / Performance). Hidden the Note Assist and on-device AI writing buttons that could not work on the A50 (no AI chip). The Galaxy AI menu stays.",
   "kernels": [
     {
       "id": "",
