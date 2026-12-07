@@ -1,0 +1,112 @@
+[SIZE=5][B]Ultimate ROM v2.5 — Galaxy A50 (SM-A505) — One UI 9 / Android 17, ported from the S26 FE[/B][/SIZE]
+
+v2.5 is mostly a Canadian-variant Wi-Fi fix, plus variant-aware RAM/zram sizing, a touch-boost, and a UI cleanup. No kernel change this release (the close_range backport shipped in v2.3). Below is the full technical write-up with the actual code for anyone porting to the same SoC (Exynos 9610) or doing similar One UI → A-series work.
+
+[SIZE=4][B]1. Variant-aware zram sizing — done at the source, not at runtime[/B][/SIZE]
+
+[B]The problem.[/B] I wanted 4 GB A50s to get 4 GB of zram and 6 GB A50s to get 6 GB. My first attempt did it at runtime from a boot service (~10 s after boot): swapoff zram0, resize disksize, mkswap, swapon. It never worked on a real boot — by +10 s swap is already in use, so [ICODE]swapoff[/ICODE] fails and the resize is a no-op. Correct-but-useless.
+
+[B]The real place to size it.[/B] Samsung enables zram in [ICODE]/vendor/etc/init/init.ramplus.rc[/ICODE]:
+[CODE]on post-fs-data
+    swapon_all /vendor/etc/fstab.ramplus[/CODE]
+That runs at [B]post-fs-data[/B], i.e. BEFORE swap is on. That's the only safe point to set the size — no swapoff needed. The size itself lives in the fstab:
+[CODE]# SWAP
+/dev/block/zram0 none swap defaults zramsize=4026531840,max_comp_streams=8[/CODE]
+Note the stock value 4026531840 = 3.75 GB (not even a clean 4 GB).
+
+[B]The fix.[/B] Two parts.
+
+(a) Baseline: bump the fstab to a clean 4 GB for everyone (correct for 4 GB devices, zero runtime machinery):
+[CODE]/dev/block/zram0 none swap defaults zramsize=4294967296,max_comp_streams=8[/CODE]
+
+(b) 6 GB upgrade: a blocking [ICODE]exec[/ICODE] in the SAME post-fs-data block, placed immediately BEFORE swapon_all so it runs first (init runs commands in a block sequentially and waits on [ICODE]exec[/ICODE]):
+[CODE]on post-fs-data
+    exec u:r:vendor_init:s0 root root -- /system/bin/sh /system/etc/ur_zram_pick.sh
+    swapon_all /vendor/etc/fstab.ramplus[/CODE]
+
+The picker only acts on 6 GB devices: it writes a 6144 MB fstab to tmpfs and bind-mounts it over the stock one (vendor.img is EROFS/read-only, so you can't edit the file in place — you bind over it). If anything fails, no bind happens and swapon_all reads the 4 GB baseline. Worst case on any device = 4 GB zram, never zero.
+[CODE]#!/system/bin/sh
+# Runs at post-fs-data, BEFORE swapon_all. 6 GB devices only; 4 GB + any failure
+# path keep the 4 GB baseline fstab. Byte sizes are only ever emitted as STRINGS,
+# never fed to shell math (see the overflow note below).
+mt=
+while read k v _; do [ "$k" = "MemTotal:" ] && mt=$v && break; done < /proc/meminfo
+case "$mt" in ''|*[!0-9]*) exit 0 ;; esac          # unreadable -> leave 4 GB baseline
+[ "$mt" -ge 4800000 ] || exit 0                    # 4 GB device -> baseline is correct
+echo '/dev/block/zram0 none swap defaults zramsize=6442450944,max_comp_streams=8' > /dev/ur_fstab || exit 0
+[ -s /dev/ur_fstab ] || exit 0
+mount -o bind /dev/ur_fstab /vendor/etc/fstab.ramplus && log -t ur_zram "6GB variant: zram 6144M (MemTotal=${mt}kB)"[/CODE]
+
+[B]The gotcha that cost me two swap-disabling scares (read this).[/B] The phone's shell does 32-bit SIGNED arithmetic. Do ANY byte math on GB values and it overflows:
+[LIST]
+[*][ICODE]$((4096*1024*1024))[/ICODE] = 2^32 = wraps to [B]0[/B] → resized zram to 0 → disabled swap.
+[*]Reading 3.75 GB (4026531840 bytes) and dividing = [B]-256 MB[/B] (it's > 2^31, so signed = negative), and the verify math overflowed too, so the restore path also failed → swap off again.
+[/LIST]
+Fix: never do arithmetic on byte values in on-device shell. Emit the disksize as a literal STRING (the kernel's [ICODE]disksize_store[/ICODE] uses memparse and accepts an [ICODE]M[/ICODE] suffix too). The only number the picker compares is MemTotal in kB (~3.6M / ~5.9M) — far below 2^31, so it's safe.
+
+[SIZE=4][B]2. Wi-Fi — auto-detect the A50 FEM hardware variant[/B][/SIZE]
+
+[B]The problem.[/B] The A50 ships two Wi-Fi front-end hardware variants: single-FEM (SM-A505F/G, config LEMAN_S620_A50) and dual-FEM (SM-A505W, Canada, LEMAN_S620_A50_DUALFEM). One stock [ICODE].hcf[/ICODE] radio-config set only fits one of them, so A505W users had no Wi-Fi.
+
+[B]The discriminator.[/B] You can't use [ICODE]ro.product.model[/ICODE] (we spoof the S741B for Play Integrity). The real hardware shows in [ICODE]ro.boot.em.model[/ICODE] — set by the bootloader, unaffected by the spoof.
+
+[B]The fix.[/B] Stage the A505W dual-FEM hcf set under [ICODE]/system/etc/ur_wifi/dualfem/[/ICODE], then at post-fs-data (before Wi-Fi HAL loads) bind the dual-FEM files over [ICODE]/vendor/etc/wifi[/ICODE] on dual-FEM models only. Single-FEM = no-op, keeps the default.
+[CODE]#!/system/bin/sh
+# bind dual-FEM hcf over /vendor for dual-FEM A50 models. Single-FEM = no-op.
+M=$(getprop ro.boot.em.model)
+D=/system/etc/ur_wifi/dualfem
+case "$M" in
+  SM-A505W)   # Canadian A50 - dual-FEM. Add other confirmed dual-FEM models here.
+    for f in mx140_wlan.hcf mx140_wlan_t.hcf mx140_t_wlan.hcf mx140_t_wlan_t.hcf mx140_bt.hcf; do
+      [ -f "$D/$f" ] && mount -o bind "$D/$f" "/vendor/etc/wifi/$f" && log -t ur_wifi "bound $f for $M"
+    done
+    ;;
+esac[/CODE]
+rc hook:
+[CODE]on post-fs-data
+    exec u:r:shell:s0 root root -- /system/bin/sh /system/etc/ur_wifi_variant.sh[/CODE]
+
+[SIZE=4][B]3. Touch-boost (Samsung input_booster)[/B][/SIZE]
+
+Stock A50 input_booster only boosts the big cluster to 1.14 GHz on touch, with no memory-bus boost. Node format is [ICODE]level cpu_freq kfc_freq mif_freq int_freq hmp_boost dma_latency[/ICODE]. The Balanced default (shipped so every install gets it even without opening the app; the app's CPU profile overrides it) raises the big cluster to 1.79 GHz and MIF to 1.54 GHz on touch:
+[CODE]#!/system/bin/sh
+t=/sys/class/input_booster/touch; m=/sys/class/input_booster/multitouch
+for v in "1 1794000 806000 1539000 0 1 0" "2 1794000 806000 1539000 0 1 0" "3 1144000 806000 845000 0 1 0"; do echo "$v" > $t 2>/dev/null; done
+for v in "1 2002000 806000 1539000 0 1 0" "2 1144000 806000 845000 0 1 0"; do echo "$v" > $m 2>/dev/null; done[/CODE]
+Valid big-cluster freqs: 1794000 / 2002000 / 2314000. Valid MIF: 845000 / 1539000 / 1794000. Performance profile pushes big→2.31 GHz, MIF→1.79 GHz; Battery restores stock.
+
+[SIZE=4][B]4. App: live RAM variant + zram size[/B][/SIZE]
+
+The Ultimate ROM app now shows the detected variant and live zram size under Tools → Memory. Reads [ICODE]/proc/meminfo[/ICODE] and [ICODE]/sys/block/zram0/disksize[/ICODE] (both world-readable, no root). Java is 64-bit [ICODE]long[/ICODE], so unlike the phone shell there's no overflow:
+[CODE]private String ramInfo() {
+    long memKb = readLong("/proc/meminfo", "MemTotal:");       // kB
+    long diskB = readLong("/sys/block/zram0/disksize", null);  // bytes
+    String variant = memKb >= 4800000 ? "6 GB variant" : "4 GB variant";
+    String zram = diskB > 0 ? (diskB / 1048576) + " MB" : "off";
+    return "RAM: " + variant + "  ·  zram " + zram;
+}
+private long readLong(String path, String key) {
+    try (java.io.BufferedReader r = new java.io.BufferedReader(new java.io.FileReader(path))) {
+        String line;
+        while ((line = r.readLine()) != null) {
+            if (key == null) return Long.parseLong(line.trim());
+            if (line.startsWith(key)) return Long.parseLong(line.trim().split("\\s+")[1]);
+        }
+    } catch (Exception e) {}
+    return -1;
+}[/CODE]
+
+[SIZE=4][B]5. Hid the dead on-device AI buttons[/B][/SIZE]
+Set [ICODE]SEC_FLOATING_FEATURE_GENAI_SUPPORT_OFFLINE_LANGUAGEMODEL[/ICODE] = FALSE in floating_feature.xml to drop the on-device AI writing entries that can't work (no NPU). The Galaxy AI menu itself stays.
+
+[SIZE=4][B]Credits[/B][/SIZE]
+[LIST]
+[*]rammaster — A50 RAM variant module that inspired the variant-aware sizing, and A505W dual-FEM testing.
+[*]lecilo2605 — Balanced Multitask memory tuning base.
+[/LIST]
+
+[SIZE=4][B]Download[/B][/SIZE]
+[ICODE]https://www.revenuerocketpro.com/rom[/ICODE]
+Or SourceForge: [ICODE]https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/[/ICODE]
+MD5: [ICODE]579ca3321d9b97c691562b146abd7c4d[/ICODE]
+Ultimate ROM app users get it as an OTA within a day.
