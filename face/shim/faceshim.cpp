@@ -95,7 +95,7 @@ static u8*  g_tmpl;         static u32 g_tmpl_len;
 static u8   g_sid[0x400];   static u32 g_sid_len;   static u64 g_auth_id;
 static int  g_a50_state;    static int g_ta_loaded; static int g_enroll_ready;
 static int  g_frames;
-static int  P_SEC, P_FMT = 0, P_ROT = -1, P_ERR1, P_GAIN = 110, P_ECARRY = 1;
+static int  P_SEC, P_FMT = 0, P_ROT = -1, P_ERR1, P_GAIN = 110, P_ECARRY = 0, P_UV = 1;
 static int  g_gain_log;
 static int  g_prev_n;
 static char g_path[128];    static u32 g_path_len; static u32 g_uid;
@@ -125,7 +125,7 @@ static int make_frame(const A51Buf* b, A50Frame* f) {
         f->buf_size = sz; f->offset = b->i(0x38);
         f->is_secure = P_SEC >= 0 ? (u8)P_SEC : b->raw[0x6c];
         // low-light help: brighten dark frames (Y plane only) into a private copy
-        if (P_GAIN > 0 && !f->is_secure) {
+        if ((P_GAIN > 0 || P_UV) && !f->is_secure) {
             long pg = f->offset & ~4095L, delta = f->offset - pg;
             u8* m = (u8*)mmap(0, (size_t)sz + delta, 1, 1, fd, pg);
             if (m != (u8*)-1 && m) {
@@ -137,9 +137,10 @@ static int make_frame(const A51Buf* b, A50Frame* f) {
                 int g256 = mean > 0 ? (P_GAIN * 256) / mean : 1024;
                 if (g256 > 1024) g256 = 1024;          // max 4x
                 if (g_gain_log < 6 || (g_gain_log % 25) == 0)
-                    LOGI("light: mean=%d target=%d gain=%d.%02d", mean, P_GAIN, g256 / 256, (g256 % 256) * 100 / 256);
+                    LOGI("light: mean=%d target=%d gain=%d.%02d uv=%d", mean, P_GAIN, g256 / 256, (g256 % 256) * 100 / 256, P_UV);
                 g_gain_log++;
-                if (g256 > 282) {                      // only if >10% darker than target
+                if (P_GAIN <= 0) g256 = 256;
+                if (g256 > 282 || P_UV) {              // darker than target, or chroma swap test
                     u8* img = (u8*)malloc((size_t)sz);
                     int mfd = img ? (int)syscall(279, "ur_face_gain", 0) : -1;
                     if (img && mfd >= 0) {
@@ -148,6 +149,9 @@ static int make_frame(const A51Buf* b, A50Frame* f) {
                         u8 lut[256];
                         for (int i = 0; i < 256; i++) { int v = (i * g256) >> 8; lut[i] = (u8)(v > 255 ? 255 : v); }
                         for (size_t i = 0; i < ylen; i++) img[i] = lut[img[i]];
+                        if (P_UV) {                       // swap V/U byte order in the chroma plane
+                            for (size_t i = ylen; i + 1 < (size_t)sz; i += 2) { u8 t = img[i]; img[i] = img[i + 1]; img[i + 1] = t; }
+                        }
                         size_t o = 0; while (o < (size_t)sz) { long n = write(mfd, img + o, (size_t)sz - o); if (n <= 0) break; o += n; }
                         free(img); munmap(m, (size_t)sz + delta);
                         if (o == (size_t)sz) { f->fd = mfd; f->offset = 0; return 0; }
@@ -260,7 +264,7 @@ private:
     u8 mPad[0x20];
 };
 
-FaceEngine::FaceEngine() { LOGI("FaceEngine shim v12 created (A50 engine backend)"); }
+FaceEngine::FaceEngine() { LOGI("FaceEngine shim v14 created (A50 engine backend)"); }
 FaceEngine::~FaceEngine() { LOGI("FaceEngine shim destroyed"); }
 
 int FaceEngine::init() {
@@ -323,7 +327,8 @@ int FaceEngine::initEnroll(const hw_auth_token_t* hat, unsigned int uid, const c
     P_ROT = prop_int("debug.ur.face.rot", -1);
     P_ERR1 = prop_int("debug.ur.face.err1", 0);
     P_GAIN = prop_int("debug.ur.face.gain", 110); g_gain_log = 0;
-    P_ECARRY = prop_int("debug.ur.face.ecarry", 1);
+    P_ECARRY = prop_int("debug.ur.face.ecarry", 0);
+    P_UV = prop_int("debug.ur.face.uv", 1);
     LOGI("initEnroll uid=%u path=%.*s blob=%u -> %d | props sec=%d fmt=%d rot=%d err1=%d ecarry=%d",
          uid, (int)n, p, g_blob_len, r, P_SEC, P_FMT, P_ROT, P_ERR1, P_ECARRY);
     g_a50_state = 0; g_tmpl_len = 0; g_frames = 0;
@@ -493,6 +498,7 @@ int FaceEngine::initAuth(const u8vec& ch, unsigned int usage, const u8vec&) {
     P_FMT = prop_int("debug.ur.face.fmt", 0);
     P_ROT = prop_int("debug.ur.face.rot", -1);
     P_GAIN = prop_int("debug.ur.face.gain", 110); g_gain_log = 0;
+    P_UV = prop_int("debug.ur.face.uv", 1);
     int pg = prop_int("debug.ur.face.gid", -1);
     u32 cand[3] = { pg >= 0 ? (u32)pg : g_uid, g_auth_fid, 1 };
     int r = -1;
