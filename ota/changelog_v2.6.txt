@@ -1,0 +1,6 @@
+Face unlock works! Add your face with a live camera preview and unlock from the lock screen, running on the A50's own face engine and secure TA. Works best in decent light - for dim rooms turn on Brighten screen in Face recognition settings. If you added a face on a test build, remove it and add it again.
+Camera: Portrait no longer crashes, and selfie Portrait works.
+Display size is back to A50 stock (420 dpi).
+Ultimate ROM app: fixed a crash at boot on Android 17, so OTA checks run again.
+Recovery tile pre-added to Quick Settings.
+Known issues: the Mobile data quick tile does nothing on tap - long-press it and toggle data there. Mobile data not connecting on some carriers, Dolby/EQ, Eye Comfort and screen-on time are being investigated.

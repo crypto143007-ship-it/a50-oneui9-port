@@ -1,0 +1,26 @@
+[B]Ultimate ROM v2.6 — Galaxy A50 (SM-A505)[/B]
+One UI 9 / Android 17, ported from the Galaxy S26 FE.
+
+[B]What's new[/B]
+[LIST]
+[*][B]Face unlock works.[/B] Enrolment with live preview, and unlock from the lock screen, running on the A50's own face engine and secure TA. Unlocks are signed by the TA, the same way stock does it. Works best in decent light; for dim rooms turn on Settings → Face recognition → [I]Brighten screen[/I]. If you added a face on a test build, remove it and add it again.
+[*][B]Camera: Portrait fixed.[/B] Selecting Portrait no longer crashes the camera; selfie Portrait works.
+[*][B]Display size back to A50 stock[/B] (420 dpi): more fits on screen, matches the original A50 scaling.
+[*][B]Ultimate ROM app:[/B] fixed a crash at boot on Android 17 (missing network permission), so OTA checks run again.
+[*][B]Recovery tile[/B] is pre-added to Quick Settings.
+[/LIST]
+
+[B]Known issues[/B]
+[LIST]
+[*]Mobile data Quick Settings tile does nothing on tap. Long-press it and toggle data from there; data itself works.
+[*]Mobile data doesn't connect on some carriers/SIMs — being investigated (RIL).
+[*]Dolby Atmos/EQ, Eye Comfort and screen-on-time reports — being investigated, logs welcome.
+[/LIST]
+
+[B]Credits[/B]
+rammaster — radio/camera logs and bug reports. do777 — display size report. Wayno2 — hotspot report. All testers for the face unlock rounds.
+
+[B]Download[/B]
+[URL=https://www.revenuerocketpro.com/rom][B]Download Ultimate ROM v2.6[/B][/URL]
+MD5: 8c5c3af4661720ec193c116bf7adbec5
+Ultimate ROM app users get it as an OTA within a day.

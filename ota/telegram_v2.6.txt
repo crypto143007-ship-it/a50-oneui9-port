@@ -1,0 +1,19 @@
+🚀 Ultimate ROM v2.6 — Galaxy A50 (One UI 9 / Android 17)
+
+✨ New
+• Face unlock works! Live preview while adding your face, unlocks from the lock screen. Best in good light, turn on "Brighten screen" in Face recognition for dark rooms. Added a face on a test build? Remove it and add it again.
+• Camera: Portrait no longer crashes (selfie Portrait works too)
+• Display size back to A50 stock (420 dpi)
+• Ultimate ROM app: boot crash fixed, OTA checks work again
+• Recovery tile pre-added to Quick Settings
+
+⚠️ Known issues
+• Mobile data tile: tap does nothing, long-press it to toggle data
+• Mobile data not connecting on some carriers, investigating
+• Dolby/EQ, Eye Comfort, SOT: investigating, send logs
+
+📥 [Download Ultimate ROM v2.6](https://www.revenuerocketpro.com/rom)
+MD5: 8c5c3af4661720ec193c116bf7adbec5
+OTA via the Ultimate ROM app within a day.
+
+Thanks rammaster, do777, Wayno2 and all testers 🙏
