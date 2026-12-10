@@ -39,6 +39,7 @@ form(
       "weather","Samsung Weather",              "",                              "check.checked",
       "voice",  "Samsung English voices",       "Text-to-speech",                "check",
       "opencam","Open Camera",                  "",                              "check",
+      "island", "Dynamic Island",               "Needs Zygisk Next + Vector (LSPosed)", "check",
     "setup",    "First boot",                   "",                              "group",
       "setupwiz","Samsung setup wizard",        "Choose settings and review each privacy policy", "check"
 );
