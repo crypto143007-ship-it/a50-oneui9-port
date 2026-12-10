@@ -1,13 +1,13 @@
 {
-  "version": "2.5",
-  "versionCode": 25,
-  "date": "2026-12-06",
+  "version": "2.6",
+  "versionCode": 26,
+  "date": "2026-12-10",
   "security_patch": "2026-09-05",
-  "filename": "Ultimate_Rom_OneUI9_A50_v2.5.zip",
-  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.5.zip/download",
-  "md5": "579ca3321d9b97c691562b146abd7c4d",
-  "size": 4038176975,
-  "changelog": "NOTE: Canadian A50 owners (SM-A505W) - v2.5 fixes your Wi-Fi. Everyone else gets the RAM tuning, touch boost, and cleanups below. Wi-Fi now auto-detects the A50 hardware variant. Single-FEM models (SM-A505F/G) and dual-FEM models (SM-A505W, Canada) each get the correct radio config automatically at boot. This fixes Wi-Fi not working on A505W. No action needed - the right config is picked from your phone's real model. RAM/swap is now sized to your variant: 4 GB models get 4 GB of zram swap, 6 GB models get 6 GB. It's set at boot (before swap turns on), so there's no risk to swap and no extra module to install. Multitasking memory tuning improved too. You can see your variant and zram size in the app under Tools - Memory profile. Thanks to rammaster for the RAM variant module that inspired this. Touch responsiveness boost - snappier scrolling and UI; tune it under CPU profile (Battery / Balanced / Performance). Hidden the Note Assist and on-device AI writing buttons that could not work on the A50 (no AI chip). The Galaxy AI menu stays.",
+  "filename": "Ultimate_Rom_OneUI9_A50_v2.6.zip",
+  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.6.zip/download",
+  "md5": "8c5c3af4661720ec193c116bf7adbec5",
+  "size": 4044299634,
+  "changelog": "Face unlock works! Add your face with a live camera preview and unlock from the lock screen, running on the A50's own face engine and secure TA. Works best in decent light - for dim rooms turn on Brighten screen in Face recognition settings. If you added a face on a test build, remove it and add it again. Camera: Portrait no longer crashes, and selfie Portrait works. Display size is back to A50 stock (420 dpi). Ultimate ROM app: fixed a crash at boot on Android 17, so OTA checks run again. Recovery tile pre-added to Quick Settings. Known issues: the Mobile data quick tile does nothing on tap - long-press it and toggle data there. Mobile data not connecting on some carriers, Dolby/EQ, Eye Comfort and screen-on time are being investigated.",
   "kernels": [
     {
       "id": "",
