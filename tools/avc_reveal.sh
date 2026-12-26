@@ -57,9 +57,19 @@ fi
 [ -z "$OK" ] && { echo "COMPILE FAILED:"; cat "$D/err"; exit 1; }
 echo "compiled OK (genfs: $OK)"
 
-# load_policy does one single write, which the kernel requires; cat may split it
-if [ -x /system/bin/load_policy ]; then /system/bin/load_policy "$D/out"; else
-	dd if="$D/out" of=/sys/fs/selinux/load bs=16M count=1 2>/dev/null; fi
+# the kernel needs the whole policy in one write; try each loader and show why it fails
+ls -l "$D/out" | awk '{print "policy size: " $5}'
+SEQ0=$(cat /sys/fs/selinux/status 2>/dev/null | od -An -tu4 -j12 -N4 | tr -d ' ')
+dmesg -c >/dev/null 2>&1 || true
+LOADED=""
+for m in "toybox load_policy $D/out" "load_policy $D/out" "dd if=$D/out of=/sys/fs/selinux/load bs=16777216 count=1"; do
+	if $m >"$D/lerr" 2>&1; then LOADED="$m"; break; fi
+	echo "  failed: ${m%% *} -> $(head -1 "$D/lerr")"
+done
+dmesg | grep -i "selinux" | grep -v "avc:" | tail -5
+SEQ1=$(cat /sys/fs/selinux/status 2>/dev/null | od -An -tu4 -j12 -N4 | tr -d ' ')
+echo "policy load counter: $SEQ0 -> $SEQ1"
+[ -z "$LOADED" ] && { echo "POLICY LOAD FAILED"; exit 1; }
 echo "LOADED no-dontaudit policy"
 setenforce 1
 dmesg -c >/dev/null 2>&1 || true
