@@ -29,15 +29,18 @@ LINE='user=_app seinfo=native_app_zygote domain=app_zygote levelFrom=user'
 TREE=~/s26fe/sys17/system/system
 echo "native_app_zygote mentioned in the build tree policy:"; grep -rlE "native_app_zygote" $TREE/etc/selinux $TREE/system_ext/etc/selinux 2>/dev/null | sed 's/^/    /' | grep . || echo "    nowhere"
 
+put(){ adb push $L/$1 $T/ur.$1 >$L/push.log 2>&1; [ "$(root "cat $T/ur.$1" | md5sum)" = "$(tr -d '\r' < $L/$1 | md5sum)" ] || { echo "copying $1 to the phone FAILED - stopped"; tail -2 $L/push.log; exit 1; }; }
 swap(){ # put the corrected label file over the stock one, inside zygote_next's view of the filesystem
   P=$(root 'pidof zygote_next'); [ -n "$P" ] || { echo "zygote_next is not running - stopped"; exit 1; }
+  printf 'mount -o bind %s %s\ngrep -c seinfo=native_app_zygote %s\n' $T/ur.seapp $SA $SA > $L/mnt.sh
+  printf 'while umount %s 2>/dev/null; do :; done\ngrep -c seinfo=native_app_zygote %s\n' $SA $SA > $L/umnt.sh
+  # leftovers from an earlier run are owned by root, and adb push cannot overwrite them
+  root "rm -f $T/ur.umnt.sh"; put umnt.sh; root "nsenter -t $P -m sh $T/ur.umnt.sh" >/dev/null
   root "cat $SA" > $L/seapp; [ -s $L/seapp ] || { echo "could not read $SA - stopped"; exit 1; }
   grep -q native_app_zygote $L/seapp || printf '\n%s\n' "$LINE" >> $L/seapp
-  printf 'mount -o bind %s %s\ngrep -c seinfo=native_app_zygote %s\n' $T/ur.seapp $SA $SA > $L/mnt.sh
-  printf 'umount %s\ngrep -c seinfo=native_app_zygote %s\n' $SA $SA > $L/umnt.sh
-  for f in seapp mnt.sh umnt.sh; do adb push $L/$f $T/ur.$f >/dev/null 2>&1; done
+  root "rm -f $T/ur.seapp $T/ur.mnt.sh $T/ur.rules"; put seapp; put mnt.sh
   root "chown root:root $T/ur.seapp; chmod 644 $T/ur.seapp; chcon u:object_r:seapp_contexts_file:s0 $T/ur.seapp"
-  C=$(root "nsenter -t $P -m sh $T/ur.mnt.sh" | tail -1); [ "$C" = 1 ] || { echo "label file swap FAILED (got: $C) - stopped"; exit 1; }; }
+  C=$(root "nsenter -t $P -m sh $T/ur.mnt.sh" | tail -1); [ "$C" = 1 ] || { echo "label file swap FAILED (got: $C) - stopped"; root "nsenter -t $P -m cat /proc/self/mountinfo" | grep -i seapp; root "ls -lZ $T/ur.seapp $SA"; exit 1; }; }
 echo; echo "=== 1. check the label swap works (no reboot) ==="; swap; echo "    works"
 root "nsenter -t $P -m sh $T/ur.umnt.sh" >/dev/null
 
