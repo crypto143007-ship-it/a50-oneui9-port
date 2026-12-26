@@ -3,6 +3,8 @@
 # Recompiles the LIVE SELinux policy with all dontaudit rules stripped and loads it, so enforcing
 # logs every denial (including the ones normally silenced). Changes logging only, not allow/deny.
 # Live-only: a reboot restores the normal on-disk policy. Test device only.
+# DISABLED: loading a recompiled policy live rebooted the A50 (2026-12-26). Do not use.
+[ "$1" = "--i-know-it-reboots" ] || { echo "disabled: this reboots the A50"; exit 1; }
 set -e
 SE=/system/etc/selinux
 VE=/vendor/etc/selinux

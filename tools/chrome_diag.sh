@@ -17,15 +17,7 @@ echo "=== 1. as booted: $(root getenforce) ==="
 echo "test rules in the flashed policy:"; root 'grep typepermissive /system/etc/selinux/plat_sepolicy.cil'
 root dmesg > $L/boot.k; grep -E "init:.*zygote_next" $L/boot.k | cut -c1-180 | tail -6
 open enforcing; res enforcing
-echo "=== 2. enforcing, hidden denials shown ==="
-adb push $H/avc_reveal.sh /data/local/tmp/ >/dev/null 2>&1
-root 'sh /data/local/tmp/avc_reveal.sh' | tee $L/reveal.txt
-if grep -q "^LOADED" $L/reveal.txt; then echo "mode: $(root getenforce)"
-else echo "(policy did not load - testing with the normal one)"; root 'setenforce 1; getenforce'; fi
-open reveal; res reveal
-echo "--- denials, zygote/chrome related"; summ $L/reveal.log $L/reveal.k > $L/den.txt
-grep -E "zygote|isolated_app|webview" $L/den.txt | head -40
-echo "--- other denials"; grep -vE "zygote|isolated_app|webview" $L/den.txt | head -15
-echo "=== 3. permissive, zygote_next NOT restarted ==="
+echo "--- denials"; summ $L/enforcing.log $L/enforcing.k | head -30
+echo "=== 2. permissive, zygote_next NOT restarted ==="
 root 'setenforce 0; getenforce'; open permissive; res permissive 6
 echo "=== done - does example.com show on the phone now? ==="
