@@ -64,3 +64,11 @@
 ; domain permissive - the rest of the ROM stays enforcing - so the native zygote starts. Its
 ; denials then log in the clear (permissive=1) so we can tighten this to exact allow() rules later.
 (typepermissive zygote_next)
+
+; Chrome's isolated renderer (NativeOnlySandboxedProcessService, domain isolated_app, spawned via the
+; app zygote) dies instantly on launch under enforcing ("Failure starting process" x18 in AMS), so
+; pages stay blank while the non-isolated GPU/privileged processes run fine. Chrome worked in 2.6.3,
+; so this is a sandbox-domain regression. TEST: make isolated_app + app_zygote permissive (their
+; denials then log in the clear) to confirm it's SELinux and reveal the exact rules to narrow to.
+(typepermissive isolated_app)
+(typepermissive app_zygote)
