@@ -16,16 +16,28 @@ echo "vendor plat version: $VER   kernel policyvers: $PV"
 # load works cleanly in permissive; stripping dontaudit doesn't change decisions
 setenforce 0
 
-# strip dontaudit from the two base policies
-sed -e '/(dontaudit/d' -e '/(dontauditx/d' "$SE/plat_sepolicy.cil"   > "$D/plat.cil"
-sed -e '/(dontaudit/d' -e '/(dontauditx/d' "$VE/vendor_sepolicy.cil" > "$D/vendor.cil"
-
-# base inputs (everything except genfs)
-BASE="$D/plat.cil"
-[ -f "$SE/mapping/$VER.cil" ]        && cp "$SE/mapping/$VER.cil"        "$D/map.cil"       && BASE="$BASE $D/map.cil"
-[ -f "$SE/mapping/$VER.compat.cil" ] && cp "$SE/mapping/$VER.compat.cil" "$D/mapcompat.cil" && BASE="$BASE $D/mapcompat.cil"
-[ -f "$VE/plat_pub_versioned.cil" ]  && cp "$VE/plat_pub_versioned.cil"  "$D/ppv.cil"       && BASE="$BASE $D/ppv.cil"
-BASE="$BASE $D/vendor.cil"
+# strip dontaudit from a policy file and add it to the input list
+BASE=""
+add() {  # $1 = source, $2 = name in $D
+	[ -f "$1" ] || return 0
+	sed -e '/(dontaudit/d' "$1" > "$D/$2"
+	BASE="$BASE $D/$2"
+}
+XE=/system_ext/etc/selinux
+PE=/product/etc/selinux
+# same set and order init uses at boot
+add "$SE/plat_sepolicy.cil"            plat.cil
+add "$SE/mapping/$VER.cil"             map.cil
+add "$SE/mapping/$VER.compat.cil"      mapcompat.cil
+add "$XE/system_ext_sepolicy.cil"      ext.cil
+add "$XE/mapping/$VER.cil"             extmap.cil
+add "$XE/mapping/$VER.compat.cil"      extcompat.cil
+add "$PE/product_sepolicy.cil"         prod.cil
+add "$PE/mapping/$VER.cil"             prodmap.cil
+add "$VE/plat_pub_versioned.cil"       ppv.cil
+add "$VE/vendor_sepolicy.cil"          vendor.cil
+add /odm/etc/selinux/odm_sepolicy.cil  odm.cil
+echo "policy inputs:$(for f in $BASE; do echo -n " $(basename $f)"; done)"
 
 # copy genfs candidates (included one at a time - together they conflict)
 for g in "$SE"/plat_sepolicy_genfs_*.cil; do [ -f "$g" ] && cp "$g" "$D/$(basename "$g")"; done
@@ -45,7 +57,10 @@ fi
 [ -z "$OK" ] && { echo "COMPILE FAILED:"; cat "$D/err"; exit 1; }
 echo "compiled OK (genfs: $OK)"
 
-cat "$D/out" > /sys/fs/selinux/load && echo "LOADED no-dontaudit policy"
+# load_policy does one single write, which the kernel requires; cat may split it
+if [ -x /system/bin/load_policy ]; then /system/bin/load_policy "$D/out"; else
+	dd if="$D/out" of=/sys/fs/selinux/load bs=16M count=1 2>/dev/null; fi
+echo "LOADED no-dontaudit policy"
 setenforce 1
 dmesg -c >/dev/null 2>&1 || true
 echo "ENFORCING with full auditing. Now reproduce WiFi/Chrome, then run the capture command."
