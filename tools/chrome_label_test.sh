@@ -1,6 +1,6 @@
 #!/bin/bash
 # Give Chrome's native zygote its proper SELinux label (app_zygote) live, enforcing, and test it.
-# Run on the laptop: bash tools/chrome_label_test.sh   2-3 reboots. A reboot undoes it all.
+# Run on the laptop: bash tools/chrome_label_test.sh   1-2 reboots. A reboot undoes it all.
 H=$(cd "$(dirname "$0")" && pwd); L=/tmp/chrome_label; rm -rf $L; mkdir -p $L; T=/data/local/tmp
 root(){ adb shell "su -c '$1'" | tr -d '\r'; }
 [ "$(root 'id -u')" = 0 ] || { echo "NO ROOT - re-patch in APatch, then run this again"; exit 1; }
@@ -25,33 +25,26 @@ boot(){ echo ">>> rebooting - UNLOCK the phone when it's up, but DON'T open Chro
   adb push $H/bin/strace-arm64 $T/strace >/dev/null 2>&1; root "chmod 755 $T/strace"; }
 chrome(){ adb shell am start -a android.intent.action.VIEW -d https://example.com com.android.chrome >/dev/null; }
 
-echo; echo "=== 1. what label information does Android send? ==="; boot
-P=$(root 'pidof zygote_next'); root "rm -f $T/zn.*"
-adb shell "su -c 'timeout -s INT 15 $T/strace -xx -s 4096 -e trace=recvmsg -o $T/zn.msg -p $P'" >/dev/null 2>&1 &
-sleep 4; chrome; wait
-root "cat $T/zn.msg" > $L/msg.txt; root "rm -f $T/zn.*"
-python3 - $L > $L/info <<'PY'
-import re,sys
-d=open(sys.argv[1]+'/msg.txt',errors='replace').read(); out=[]
-for m in re.findall(r'iov_base="((?:\\x[0-9a-f]{2})+)"',d):
-    b=bytes.fromhex(m.replace('\\x',''))
-    for t in re.findall(rb'[ -~]{4,}',b):
-        t=t.decode()
-        if t not in out: out.append(t)
-open(sys.argv[1]+'/strings.txt','w').write('\n'.join(out))
-print(next((t for t in out if re.match(r'com\.android\.chrome.*zygote',t)),''))
-PY
-sed 's/^/    sent: /' $L/strings.txt | cut -c1-200 | head -30
-N=$(head -1 $L/info)
-[ -n "$N" ] || { echo "no separate name for Chrome's zygote - paste this to Claude"; exit 1; }
-echo "    Chrome's zygote is named: $N"
+LINE='user=_app seinfo=native_app_zygote domain=app_zygote levelFrom=user'
+TREE=~/s26fe/sys17/system/system
+echo "native_app_zygote mentioned in the build tree policy:"; grep -rlE "native_app_zygote" $TREE/etc/selinux $TREE/system_ext/etc/selinux 2>/dev/null | sed 's/^/    /' | grep . || echo "    nowhere"
+
+swap(){ # put the corrected label file over the stock one, inside zygote_next's view of the filesystem
+  P=$(root 'pidof zygote_next'); [ -n "$P" ] || { echo "zygote_next is not running - stopped"; exit 1; }
+  root "cat $SA" > $L/seapp; [ -s $L/seapp ] || { echo "could not read $SA - stopped"; exit 1; }
+  grep -q native_app_zygote $L/seapp || printf '\n%s\n' "$LINE" >> $L/seapp
+  printf 'mount -o bind %s %s\ngrep -c seinfo=native_app_zygote %s\n' $T/ur.seapp $SA $SA > $L/mnt.sh
+  printf 'umount %s\ngrep -c seinfo=native_app_zygote %s\n' $SA $SA > $L/umnt.sh
+  for f in seapp mnt.sh umnt.sh; do adb push $L/$f $T/ur.$f >/dev/null 2>&1; done
+  root "chown root:root $T/ur.seapp; chmod 644 $T/ur.seapp; chcon u:object_r:seapp_contexts_file:s0 $T/ur.seapp"
+  C=$(root "nsenter -t $P -m sh $T/ur.mnt.sh" | tail -1); [ "$C" = 1 ] || { echo "label file swap FAILED (got: $C) - stopped"; exit 1; }; }
+echo; echo "=== 1. check the label swap works (no reboot) ==="; swap; echo "    works"
+root "nsenter -t $P -m sh $T/ur.umnt.sh" >/dev/null
 
 try(){ # $1 name  $2 rules
   echo; echo "=== $1 ==="; boot; mkdir -p $L/$1; U=$(adb shell cat /proc/sys/kernel/random/boot_id); P=$(root 'pidof zygote_next')
-  root "cat $SA" > $L/$1/seapp; printf 'user=_app name=%s domain=app_zygote levelFrom=user\n' "$N" >> $L/$1/seapp
-  printf '%s\n' "$2" > $L/$1/rules; adb push $L/$1/seapp $T/ur.seapp >/dev/null 2>&1; adb push $L/$1/rules $T/ur.rules >/dev/null 2>&1
-  root "chown root:root $T/ur.seapp; chmod 644 $T/ur.seapp; chcon u:object_r:seapp_contexts_file:s0 $T/ur.seapp; nsenter -t $P -m mount -o bind $T/ur.seapp $SA"
-  echo "    label line visible to zygote_next: $(root "nsenter -t $P -m grep -c domain=app_zygote $SA") (want 2)"
+  swap; echo "    corrected label in place"
+  printf '%s\n' "$2" > $L/$1/rules; adb push $L/$1/rules $T/ur.rules >/dev/null 2>&1
   root "$MP --live --apply $T/ur.rules; echo rules applied: exit \$?"; sleep 2
   [ "$U" = "$(adb shell cat /proc/sys/kernel/random/boot_id 2>/dev/null)" ] || { echo "THE PHONE REBOOTED while adding rules - stopped"; exit 1; }
   adb shell "su -c 'timeout -s INT 30 $T/strace -ff -tt -y -s 48 -o $T/zn -p $P'" >/dev/null 2>&1 &
