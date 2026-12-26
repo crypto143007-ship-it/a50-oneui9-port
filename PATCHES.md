@@ -342,3 +342,13 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Pro mode also crashed on pure stock A50 (ProControlPanelPresenter NPE in onUpdateResetButtonRequested);
   fixed by adding SUPPORT_PRO_RESET=false (standard Samsung key, A51/S26 FE stock have it).
 - Both Pro and Single Take confirmed working in 2.6.8. All camera-feature.xml content is Samsung A50 + A51 stock.
+
+## Chrome blank pages - FIXED (Dec 26, 2.6.9)
+- Chrome opened but no page loaded under enforcing; fine in permissive. Firefox and WebView were unaffected.
+- Found with strace: Android 17 launches Chrome's zygote via zygote_next with seinfo=native_app_zygote, which has
+  no entry in seapp_contexts, so it ran as untrusted_app_25 and was denied fstat() on inherited sockets.
+- Fix: one seapp_contexts line (native_app_zygote -> app_zygote) plus a few narrow allow rules in ur.cil.
+- Not the cause: network, gralloc, Chrome 159, seccomp, dex2oat. zygote_next must stay in the ROM: Chrome needs it.
+- Known: the tree's stock policy part also has init, vendor_init, shell, system_server, toolbox, bpfloader and
+  bluetooth permissive (added before ur.cil existed). Don't describe the ROM as "fully enforcing".
+- Tools: chrome_trace.sh (syscall recording), chrome_label_test.sh (live test). avc_reveal.sh reboots the A50: disabled.

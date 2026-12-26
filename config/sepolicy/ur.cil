@@ -49,18 +49,23 @@
 ; destroys user 0 storage -> Samsung vold panics (fresh-install bootloop).
 (allow vold_prepare_subdirs vendor_data_file (dir (create getattr setattr search relabelto)))
 
-; A17 ART has apps run dex2oat in-process for runtime/secondary-dex compilation. The S26 FE plat policy
-; we ship doesn't allow untrusted_app to exec dex2oat_exec, so under enforcing apps that compile at
-; launch (Chrome, many banking apps) OPEN but can't load content - they die on the compile step.
-; permissive worked; enforcing showed exactly: avc denied {execute, execute_no_trans} untrusted_app ->
-; dex2oat_exec (dmesg, 2.6.8). execute_no_trans = dex2oat runs in the app's own domain (no transition).
+; Apps exec dex2oat in-process for runtime compilation; seen denied for untrusted_app (dmesg, 2.6.8).
+; Not related to the Chrome blank-page bug below.
 (allow untrusted_app dex2oat_exec (file (execute execute_no_trans read open getattr map)))
 
-; zygote_next = A17 native (Rust) app-zygote. Under enforcing it can't getattr an inherited fd
-; (fstat -> EACCES = a getattr denial), so it crashes on start (server_ready=false). Chrome and
-; some apps (banking) use the app-zygote for isolated processes, so their sandboxed procs never
-; spawn -> Chrome can't load pages (Firefox is fine). system_server forces
-; persist.zygote.zygote_next.start_on_boot=true, so the prop can't disable it. Make ONLY this one
-; domain permissive - the rest of the ROM stays enforcing - so the native zygote starts. Its
-; denials then log in the clear (permissive=1) so we can tighten this to exact allow() rules later.
+; ---- Chrome blank pages (fixed 2.6.9) ----
+; Android 17 starts Chrome's own zygote from zygote_next with seinfo=native_app_zygote. The platform
+; seapp_contexts has no entry for that tag, so it fell through to untrusted_app_25: fstat() on the logging
+; sockets inherited from zygote_next was denied (dontaudited, so no log) and it exited - no page processes.
+; ur_seapp_contexts now maps the tag to app_zygote, the type made for this job. These are the few extra
+; permissions it needs. Verified live on the A50, enforcing, with app_zygote and isolated_app enforced.
+(allow zygote_next app_zygote (process (dyntransition)))
+(allow app_zygote zygote_next (fd (use)))
+(allow app_zygote zygote_next (unix_dgram_socket (write getattr)))
+(allow app_zygote pmsg_device (chr_file (getattr)))
+(allow app_zygote debugfs_trace_marker (file (getattr)))
+(allow isolated_app zygote_next (unix_dgram_socket (write getattr)))
+(allow isolated_app app_zygote (fd (use)))
+(allow isolated_app app_zygote (unix_dgram_socket (write getattr)))
+; Still permissive: zygote_next itself hits a denial at startup (fstat EACCES). TODO: narrow to exact rules.
 (typepermissive zygote_next)
