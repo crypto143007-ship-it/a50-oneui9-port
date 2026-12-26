@@ -55,3 +55,12 @@
 ; permissive worked; enforcing showed exactly: avc denied {execute, execute_no_trans} untrusted_app ->
 ; dex2oat_exec (dmesg, 2.6.8). execute_no_trans = dex2oat runs in the app's own domain (no transition).
 (allow untrusted_app dex2oat_exec (file (execute execute_no_trans read open getattr map)))
+
+; zygote_next = A17 native (Rust) app-zygote. Under enforcing it can't getattr an inherited fd
+; (fstat -> EACCES = a getattr denial), so it crashes on start (server_ready=false). Chrome and
+; some apps (banking) use the app-zygote for isolated processes, so their sandboxed procs never
+; spawn -> Chrome can't load pages (Firefox is fine). system_server forces
+; persist.zygote.zygote_next.start_on_boot=true, so the prop can't disable it. Make ONLY this one
+; domain permissive - the rest of the ROM stays enforcing - so the native zygote starts. Its
+; denials then log in the clear (permissive=1) so we can tighten this to exact allow() rules later.
+(typepermissive zygote_next)
