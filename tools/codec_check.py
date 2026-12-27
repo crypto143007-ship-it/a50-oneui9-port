@@ -12,7 +12,7 @@ VIDEO = [("H.264 (AVC)", "video/avc"), ("H.265 (HEVC)", "video/hevc"), ("AV1", "
          ("H.266 (VVC)", "video/vvc")]
 AUDIO = [("MP3", "audio/mpeg"), ("AAC / HE-AAC", "audio/mp4a-latm"), ("FLAC", "audio/flac"), ("Opus", "audio/opus"),
          ("Vorbis", "audio/vorbis"), ("PCM (WAV)", "audio/raw"), ("WMA", "wma"), ("AMR-NB", "audio/3gpp"),
-         ("AMR-WB", "audio/amr-wb"), ("APE", "ape|monkey"), ("DSD (DSF/DFF)", "dsd|dsf|dff"), ("MIDI", "midi")]
+         ("AMR-WB", "audio/amr-wb"), ("APE", r"(?<![a-z])ape(?![a-z])|monkey"), ("DSD (DSF/DFF)", "dsd|dsf|dff"), ("MIDI", "midi")]
 BT = [("SBC", "sbc"), ("AAC", "aac"), ("aptX", r"aptx"), ("LDAC", "ldac"), ("SSC (Seamless)", r"ssc|samsung.?(hd|scalable|seamless)"),
       ("LC3", "lc3")]
 
@@ -44,7 +44,7 @@ def main():
             exact = "/" in pat
             hit = set().union(*[v for k, v in c.items() if (k == pat if exact else re.search(pat, k))] or [set()])
             if hit: print(f"  yes      {name:16} {'%s  %s' % kind(hit)}"); continue
-            e = None if exact else re.search(r"[^\n]*(?:%s)[^\n]*extractor[^\n]*" % pat, ext, re.I)
+            e = None if exact else re.search(r"^[^:\n]*(?:%s)[^:\n]*extractor(?=:)" % pat, ext, re.I | re.M)
             f = [] if exact else [x for x in libs.split() if re.search(r"(^|[_.]|lib|sec|dec)(%s)" % pat, x, re.I)][:3]
             print(f"  {'maybe' if e or f else 'MISSING':8} {name:16} {'file reader or library only: ' + (e[0].strip()[:60] if e else ', '.join(f)) if e or f else ''}")
     print("\nBLUETOOTH")
@@ -53,6 +53,8 @@ def main():
         used = any(re.search(r"(?<![a-z])(?:%s)" % pat, l, re.I) for l in lines)
         f = [x for x in libs.split() if re.search(pat, x, re.I) and re.search(r"enc|dec|codec|bt|ldac|lc3|aptx|ssc", x, re.I)][:3]
         print(f"  {'yes' if used else 'maybe' if f else 'MISSING':8} {name:16} {'offered by Bluetooth' if used else 'library only: ' + ', '.join(f) if f else ''}")
+    print("  raw Bluetooth codec lines:")
+    for l in sorted(set(x.strip()[:150] for x in lines))[:14]: print("    " + l)
     if not lines: print("  (turn Bluetooth on and run again for a proper Bluetooth answer)")
 
 if __name__ == "__main__": main()

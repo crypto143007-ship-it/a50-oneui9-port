@@ -357,3 +357,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Samsung's "Switch to mobile data" (Intelligent Wi-Fi) drops Wi-Fi when the A50 roams between bands.
 - ur_firstboot.sh sets global wifi_watchdog_poor_network_test_enabled=0 once (fresh installs and updates); a flag
   file keeps it from overriding a user who turns it back on.
+
+## Codec survey for 2.7 (Dec 26, 2.6.9 on the A50, tools/codec_check.py)
+- Present: H.264, HEVC, VP8, VP9, MPEG-4 (hardware); AV1 (software); MP3, AAC, FLAC, Opus, Vorbis, PCM, WMA, AMR-NB/WB.
+- Missing: H.266 (VVC). Unconfirmed: APE, DSD (reader present, no decoder listed), MIDI, Bluetooth LDAC/AAC/LC3.
