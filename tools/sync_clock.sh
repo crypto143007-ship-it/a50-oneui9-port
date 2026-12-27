@@ -3,6 +3,7 @@
 #   bash tools/sync_clock.sh [system tree]      CLOCK_SRC=folder holding the two libraries
 R=$(cd "$(dirname "$0")/.." && pwd); S=${1:-~/s26fe/sys17/system/system}; C=$(cd "$S/../.." && pwd)/config
 A=${CLOCK_SRC:-~/SuperRs-Kitchen_Linux-64_v3.2.2.2/superr_a50_8.5/system/system/lib64}
+[ -z "$CLOCK_SRC" ] && [ -f ~/stock_engine/source.txt ] && A=~/stock_engine
 KEY=SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE; F=$S/etc/floating_feature.xml
 die(){ echo "!! STOPPED: $*"; exit 1; }
 sum(){ md5sum "$1" 2>/dev/null | cut -c1-8; }
@@ -20,4 +21,4 @@ done
 [ -f "$F" ] || die "$F not found"
 if grep -q "<$KEY>" "$F"; then mkdir -p ~/s26fe/removed; cp -p "$F" ~/s26fe/removed/floating_feature_clock_bak.xml; sed -i "/<$KEY>/d" "$F"; echo "clock: NPU engine setting removed"; fi
 python3 -c "import sys,xml.dom.minidom as m; m.parse(sys.argv[1])" "$F" || die "floating_feature.xml is not valid"
-echo "adaptive clock: all in place"
+if [ -f ~/stock_engine/source.txt ]; then echo "adaptive clock: all in place (source: $(cat ~/stock_engine/source.txt))"; else echo "adaptive clock: all in place - NOT YET MATCHED to official firmware, do not release"; fi

@@ -394,3 +394,4 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Confirmed in the wallpaper app with the older engine: 1 object, tag Animals, isSupportStretchableWallpaper true, clock stretches. Added to every build by tools/sync_clock.sh.
 - Source: every copy on the laptop is in a port tree (S731B-based and Fresh), none in untouched stock firmware. Match md5 against stock firmware before releasing.
 - Open: com.samsung.android.scpm crashes after boot (SecurityException, no QUERY_USERS); unrelated to the clock as far as known.
+- S23 stock (S911WVLS8GZK4) has the newer engine (963aa62e), same as the S26 FE. Next check: a phone that ended on One UI 5.1 (S20 FE SM-G780F) with tools/stock_engine.sh.
