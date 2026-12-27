@@ -1,13 +1,13 @@
 {
-  "version": "2.6.8",
-  "versionCode": 268,
-  "date": "2026-12-24",
+  "version": "2.6.9",
+  "versionCode": 269,
+  "date": "2026-12-26",
   "security_patch": "2026-09-05",
-  "filename": "Ultimate_Rom_OneUI9_A50_v2.6.8.zip",
-  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.6.8.zip/download",
-  "md5": "73cd44f715130ea16d4ab3fab1b88959",
-  "size": 4084943099,
-  "changelog": "Ultimate ROM v2.6.8 \u2014 Samsung Galaxy A50 (One UI 9 / Android 17) - Camera configuration (camera-feature.xml) rebuilt entirely from official Samsung firmware \u2014 stock Galaxy A50 (SM-A505F) plus Single Take sourced from stock Galaxy A51 (SM-A515F). 100% Samsung, no other-ROM content. - All camera modes verified on-device: Photo, Video, Pro, Single Take, Panorama, Night, Slow-mo, Super Slow-mo, Hyperlapse, Live Focus. - Build-pipeline hardening so releases can't ship a truncated image.",
+  "filename": "Ultimate_Rom_OneUI9_A50_v2.6.9.zip",
+  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.6.9.zip/download",
+  "md5": "26a47af7bd6ec5c1ade63d162f269709",
+  "size": 4084915813,
+  "changelog": "Ultimate ROM v2.6.9 for Samsung Galaxy A50 (One UI 9 / Android 17) - Fixed: Chrome opened but pages stayed blank. It now works with SELinux enforcing, on the current Chrome version. - Fixed: Wi-Fi dropping with \"waiting for a better connection\". \"Switch to mobile data\" is now off by default; you can turn it back on in Intelligent Wi-Fi settings. - Known issues: Portrait and Video can crash the camera, videos inside Telegram and Messenger may not play (open them in an external player), and the Gallery photo editor closes. - Updating from 2.6.x: a dirty flash is fine. If the Play Store shows blank pages or asks you to sign in, sign in to your Google account again.",
   "kernels": [
     {
       "id": "",
