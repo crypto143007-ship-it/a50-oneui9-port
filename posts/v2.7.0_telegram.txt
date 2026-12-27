@@ -9,6 +9,6 @@
 ⚠️ Known: videos inside Telegram and Messenger may not play (open them in an external player). Face unlock can be unreliable. Boot ~75 s longer than it should (harmless).
 
 📦 Download: https://ultimaterom.ca (or update from the Ultimate ROM app)
-md5 3245c2565466856794615df718664313
+md5 4ad009c329e45a70d3a766dd9406394f
 
 Thanks to everyone who sent bug reports and logs 🙏
