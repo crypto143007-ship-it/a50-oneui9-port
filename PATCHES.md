@@ -372,3 +372,11 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   overwrites ~3 KB of heap. tools/gbuf_fix.py patches the size. All other 64-bit libs in the ROM use 0xd30.
 - CONFIRMED Dec 27: Photo Editor opens and stays open with the fix (live test, enforcing). build_zip.sh applies it to
   every build. Probably also behind the Effects > Face crash blamed above on "A14 Mali vs A17 libui".
+
+## Portrait and Filters - open, for 2.7 (Dec 27)
+- Portrait: LiveFocusCapturePlugin in libDualCamBokehCapture crashes in its "bokeh failed" fallback (resize step,
+  MakeOutImg4FailCase; call through a null ARC_DCRL_Init). So the blur itself fails first; reason not known yet.
+- Filters: picking one freezes the camera. pool-5-thread-1 waits forever on a mutex in
+  SurfaceTexture::clearPendingFreedBuffersLocked, called from SurfaceWrapperImpl::initialize_l
+  (libsecimaging_pdk). No other thread holds it, so the lock is probably corrupted.
+- Version codes: 2.6.10 = 270, so 2.7 must be 271 or higher.
