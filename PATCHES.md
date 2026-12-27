@@ -411,3 +411,4 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Cause proven: stock product/overlay/GmsConfigOverlayCommon.apk sets config_locationProviderPackageNames to [com.google.android.gms, com.android.location.fused]; ours only had com.android.location.fused.
 - Fix (2.7.0): tools/gms_location.sh builds system_ext/overlay/URGmsLocation with just that list; ur_firstboot.sh grants the three location permissions to Play Services once on phones updated without a wipe, unless the user set them. build_zip.sh and check_build.sh require it. Flash test pending.
 - About 40 other stock product overlays are not in our build either (see gms_overlay_check.sh output). Go through them for 2.7.1.
+- 2.7.0 with the location fix: md5 4d79777e2cec99335b354f91a10f559c, 4133414532 bytes (replaces 4ad009c3..., which passed the clock, cut-out, Video and Chrome tests). Location test pending.
