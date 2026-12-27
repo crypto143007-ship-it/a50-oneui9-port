@@ -373,10 +373,14 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - CONFIRMED Dec 27: Photo Editor opens and stays open with the fix (live test, enforcing). build_zip.sh applies it to
   every build. Probably also behind the Effects > Face crash blamed above on "A14 Mali vs A17 libui".
 
-## Portrait and Filters - open, for 2.7 (Dec 27)
-- Portrait: LiveFocusCapturePlugin in libDualCamBokehCapture crashes in its "bokeh failed" fallback (resize step,
-  MakeOutImg4FailCase; call through a null ARC_DCRL_Init). So the blur itself fails first; reason not known yet.
-- Filters: picking one freezes the camera. pool-5-thread-1 waits forever on a mutex in
-  SurfaceTexture::clearPendingFreedBuffersLocked, called from SurfaceWrapperImpl::initialize_l
-  (libsecimaging_pdk). No other thread holds it, so the lock is probably corrupted.
+## Portrait and Filters - causes found, fixes in testing for 2.7 (Dec 27)
+- Filters freeze: libsecimaging_pdk calls android::SurfaceTexture methods, but in Android 17 the object behind a Java
+  SurfaceTexture is always LegacySurfaceTexture (ASurfaceTexture_route* go straight to it). Different layout, so
+  detachFromContext() waits on a bogus mutex forever. Fix: tools/camlib_fix.py redirects the 7 calls through
+  libcamshim.so. It also corrects MediaPlayer/HeifCapture/HeifCaptureImage sizes in the same library.
+- Portrait: libDualCamBokehCapture is from the S26 FE but the blur engine (libdualcam_refocus_image) is from A51 stock
+  and lacks over 30 functions it calls -> "PreProcess not exists" -> crash in the failure path. The S26 FE engine is
+  331 MB (~240 MB zipped, breaks the 4 GB zip limit). Fix being tested: A51 stock front end (UniBuild_A50newBase),
+  whose needs the A51 engine fully covers.
+- Test module: tools/camera_module.sh (APatch).
 - Version codes: 2.6.10 = 270, so 2.7 must be 271 or higher.
