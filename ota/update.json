@@ -1,13 +1,13 @@
 {
-  "version": "2.6.9",
-  "versionCode": 269,
-  "date": "2026-12-26",
+  "version": "2.7.0",
+  "versionCode": 271,
+  "date": "2026-12-27",
   "security_patch": "2026-09-05",
-  "filename": "Ultimate_Rom_OneUI9_A50_v2.6.9.zip",
-  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.6.9.zip/download",
-  "md5": "26a47af7bd6ec5c1ade63d162f269709",
-  "size": 4084915813,
-  "changelog": "Ultimate ROM v2.6.9 for Samsung Galaxy A50 (One UI 9 / Android 17) - Fixed: Chrome opened but pages stayed blank. It now works with SELinux enforcing, on the current Chrome version. - Fixed: Wi-Fi dropping with \"waiting for a better connection\". \"Switch to mobile data\" is now off by default; you can turn it back on in Intelligent Wi-Fi settings. - Known issues: Portrait and Video can crash the camera, videos inside Telegram and Messenger may not play (open them in an external player), and the Gallery photo editor closes. - Updating from 2.6.x: a dirty flash is fine. If the Play Store shows blank pages or asks you to sign in, sign in to your Google account again.",
+  "filename": "Ultimate_Rom_OneUI9_A50_v2.7.0.zip",
+  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.7.0.zip/download",
+  "md5": "4d79777e2cec99335b354f91a10f559c",
+  "size": 4133414532,
+  "changelog": "Ultimate ROM v2.7.0 for Samsung Galaxy A50 (One UI 9 / Android 17) - New: Adaptive Clock. The lock screen clock stretches around the person or animal in your photo (Settings > Wallpaper and style > Lock screen > Clock > Font and color > second font; use a Gallery photo and give it about 5 seconds). - New: cut a person or animal out of a photo in Gallery. Touch and hold the subject. - Fixed: Video mode crashing the camera (2.6.8 and 2.6.9). - Fixed: Portrait crashing the camera. - Fixed: camera Filters freezing, and Effects > Face closing the camera on the first tap. - Fixed: Gallery Photo Editor closing when you tap Edit. - Fixed: Google Play Services had no location access, so Google Maps and other apps could fail to find you. - Known issues: videos inside Telegram and Messenger may not play (open them in an external player), and face unlock can be unreliable. - Updating from 2.6.x: a dirty flash is fine. Flashing replaces the boot image, so APatch users need to patch it again.",
   "kernels": [
     {
       "id": "",
