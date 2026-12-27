@@ -8,6 +8,7 @@ A=$K/superr_android17/system/system/lib64; W="963aa62e e63d8112"; [ "$1" = old ]
 root(){ adb shell "su -c '$1'" | tr -d '\r'; }
 die(){ echo "!! STOPPED: $*"; exit 1; }
 [ "$(adb get-state 2>/dev/null)" = device ] || die "phone not connected (adb)"
+if [ "$1" = old ]; then echo "== where this engine is on the laptop (for the credits)"; find ~ -name libobjectcapture.arcsoft.so -size +40M -size -50M -not -path '*/.git/*' 2>/dev/null | while read -r f; do b=${f%/lib64/*}/build.prop; echo "  ${f#$HOME/} | $(grep -m1 -E '^ro.(system.)?build.(PDA|version.incremental)=' "$b" 2>/dev/null | cut -d= -f2) $(grep -m1 -E '^ro.product.system.model=' "$b" 2>/dev/null | cut -d= -f2)"; done; fi
 [ "$(root 'id -u')" = 0 ] || die "no root - re-patch in APatch, then run this again"
 rm -rf $M $Z; mkdir -p $M/system/lib64 $M/system/etc; set -- $W
 for f in libobjectcapture.arcsoft.so libobjectcapture_jni.arcsoft.so; do
@@ -33,6 +34,6 @@ adb logcat -b all -c
 echo; echo ">> ON THE PHONE: set a Gallery photo of a person or animal as the lock screen,"
 echo ">> tap the clock, open Font and color, try the second font. Wait 5 seconds."
 read -rp ">> Then press Enter here: " _
-{ echo "== subject finder"; adb logcat -d -v brief | tr -d '\r' | grep -E "ObjectCaptureProvider|ArcSoftObjectCapture|ArcObjectCapture|SribObjectCapture|GetObjectResult|objectcapture.*(dlopen|not found|namespace)|UnsatisfiedLinkError|isSupportStretchableWallpaper|BLOCKED_UNSUPPORTED|StopWatch.*total|GetObjectProcess_time: total" | cut -c1-220 | awk '!s[$0]++' | head -40
+{ echo "== subject finder"; adb logcat -d -v brief | tr -d '\r' | grep -E "ObjectCaptureProvider|ArcSoftObjectCapture|ArcObjectCapture|SribObjectCapture|GetObjectResult|objectcapture.*(dlopen|not found|namespace)|UnsatisfiedLinkError|isSupportStretchableWallpaper|BLOCKED_UNSUPPORTED|StopWatch.*total|capture, done|GetObjectProcess_time: total" | cut -c1-220 | awk '!s[$0]++' | head -40
   echo "== crashes"; adb logcat -b crash -d -v brief | tr -d '\r' | grep -vE '^-+ beginning' | cut -c1-200 | head -30; } | tee $O
 echo "== saved in ~/clock_test.txt"
