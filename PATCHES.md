@@ -386,8 +386,11 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Version codes: 2.6.10 = 270, so 2.7 must be 271 or higher.
 - Applied to every build by tools/sync_camera.sh (called from build_zip.sh). It checks the A51 files are the tested ones.
 
-## Adaptive Clock (Stretch Font) - cause found, not fixed yet (Dec 27, planned for 2.7.1)
+## Adaptive Clock (Stretch Font) - WORKING (Dec 27, confirmed on the A50 with a test module)
 - DressRoom and the stretch font code are stock and active (stretchable=true). A Gallery photo passes the wallpaper check, then subject detection fails: `UNF_DEBUG ... Snap failed`, errorCode 1, 0 objects.
 - Samsung engine: /system/lib64/libdvs.camera.samsung.so, models in /vendor/etc/saiv/image_understanding/db/dvs (type from SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE). NPU modes use .nnc/.dla/.dlc; GPU uses .tflite.
 - The deepsky SDK uses ArcSoft (libobjectcapture_jni.arcsoft.so) instead when that setting does not contain "unifiedclipper". tools/clipper_find.py lists which parts the dumps have.
 - Dec 27: the S26 FE's own ArcSoft engine (1.0.3.178) refuses to start on the A50 for every platform number (res=3). The older one (1.0.1.58, 46.8 MB, md5 7fd20d4d, JNI 2ac12879) starts in ~0.15 s and finds the object in ~2.5 s (tools/clock_engine.sh). Not confirmed in the wallpaper app yet. Confirm which stock firmware it came from before shipping.
+- Confirmed in the wallpaper app with the older engine: 1 object, tag Animals, isSupportStretchableWallpaper true, clock stretches. Added to every build by tools/sync_clock.sh.
+- Source: every copy on the laptop is in a port tree (S731B-based and Fresh), none in untouched stock firmware. Match md5 against stock firmware before releasing.
+- Open: com.samsung.android.scpm crashes after boot (SecurityException, no QUERY_USERS); unrelated to the clock as far as known.

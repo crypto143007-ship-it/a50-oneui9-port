@@ -34,6 +34,8 @@ fi
 bash "$R/tools/sync_installer.sh" > /dev/null
 # camera: Video, Filters, Photo Editor, Portrait
 bash "$R/tools/sync_camera.sh" "$S" || exit 1
+# Adaptive Clock
+bash "$R/tools/sync_clock.sh" "$S" || exit 1
 # stray backup files in the tree break the image build (no fs_config entry)
 find $S -name '*.bak' -o -name '*.orig' -o -name '*~' | while read f; do echo "removing stray $f"; rm -f "$f"; done
 echo "ROM v$VER ($CODE): building in the background - follow with: tail -f ~/build_zip.log"
