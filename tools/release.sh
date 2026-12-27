@@ -12,6 +12,8 @@ SF_URL=https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-
 Z=~/s26fe/Ultimate_Rom_OneUI9_A50_v$V.zip
 cd "$(dirname "$0")/.."
 [ -f "$Z" ] || { echo "missing $Z"; exit 1; }
+if [ -f ~/s26fe/sys17/system/system/lib64/libobjectcapture.arcsoft.so ] && [ ! -f ~/stock_engine/source.txt ]; then
+  echo "!! NOT RELEASED: the Adaptive Clock files are not matched to official Samsung firmware yet. Run tools/stock_engine.sh first"; exit 1; fi
 SIZE=$(stat -c %s "$Z"); [ "$SIZE" -lt 4294967296 ] || { echo "zip over 4 GB - AROMA can't read it"; exit 1; }
 echo "MD5..."; MD5=$(md5sum "$Z" | cut -d' ' -f1)
 PATCH=$(grep -m1 "^ro.build.version.security_patch=" ~/s26fe/sys17/system/system/build.prop | cut -d= -f2)
@@ -40,4 +42,4 @@ PY
 git add ota/update.json && git commit -qm "ota: v$V" && git push -q
 echo; echo "===== Released v$V (MD5 $MD5, $SIZE bytes) — Ultimate ROM app users get it within a day ====="
 echo; echo "Ultimate ROM v$V for Galaxy A50"; cat "$L"
-echo "Download: https://www.revenuerocketpro.com/rom"; echo "MD5: $MD5"
+echo "Download: https://ultimaterom.ca"; echo "MD5: $MD5"

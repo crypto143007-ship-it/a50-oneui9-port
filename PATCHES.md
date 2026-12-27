@@ -395,3 +395,4 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Source: every copy on the laptop is in a port tree (S731B-based and Fresh), none in untouched stock firmware. Match md5 against stock firmware before releasing.
 - Open: com.samsung.android.scpm crashes after boot (SecurityException, no QUERY_USERS); unrelated to the clock as far as known.
 - S23 stock (S911WVLS8GZK4) has the newer engine (963aa62e), same as the S26 FE. Next check: a phone that ended on One UI 5.1 (S20 FE SM-G780F) with tools/stock_engine.sh.
+- Dec 27: 2.7.0 (271) dirty-flashed on the A50 without modules: Video, Filters/Face, Portrait, Photo Editor, Adaptive Clock, Chrome/Play Store and Gallery subject cut-out all work. md5 3245c2565466856794615df718664313. release.sh refuses to publish until tools/stock_engine.sh has matched the engine.

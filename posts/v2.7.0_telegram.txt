@@ -1,0 +1,14 @@
+🚀 Ultimate ROM v2.7.0 is out! (One UI 9 / Android 17 for Galaxy A50)
+
+📸 The camera release. Fixed: Video, Portrait, Filters, Effects > Face, and Samsung's Photo Editor in Gallery.
+🕒 New: Adaptive Clock. The lock screen clock stretches around the person or animal in your photo.
+✂️ New: cut a subject out of a photo in Gallery. Touch and hold it.
+
+💡 Adaptive Clock: use a Gallery photo, wait about 5 seconds, then Clock > Font and color > second font.
+💡 From 2.6.x: dirty flash is fine. APatch users: patch the boot image again after flashing.
+⚠️ Known: videos inside Telegram and Messenger may not play (open them in an external player). Face unlock can be unreliable. Boot ~75 s longer than it should (harmless).
+
+📦 Download: https://ultimaterom.ca (or update from the Ultimate ROM app)
+md5 3245c2565466856794615df718664313
+
+Thanks to everyone who sent bug reports and logs 🙏
