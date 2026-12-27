@@ -403,3 +403,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 ## To do for 2.7.1: *#2263# (Band Selection) from the dialer - tester request, Dec 27
 - Dialing it does nothing. This works as root: am broadcast -a com.samsung.android.action.SECRET_CODE -n com.sec.android.RilServiceModeApp/.SecKeyStringBroadcastReceiver -d android_secret_code://2263
 - So the receiver is in the ROM and works; the step from the dialer (DRParser) to it is what fails. tools/dialcode_log.sh collects what is needed.
+
+## Location: Play Services may not be allowed to use location - tester report, Dec 27 (under investigation)
+- In the tester's dumpsys, com.google.android.gms has all three location permissions granted=false with no USER_SET / GRANTED_BY_DEFAULT flag, and none of its location requests was ever "permitted". Apps that go through Play Services (Maps blue dot) then get nothing. GPS itself had no fix either in that session (1 satellite).
+- May also explain "first GPS fix can take a minute or two". Check with tools/gms_perm_check.sh.
