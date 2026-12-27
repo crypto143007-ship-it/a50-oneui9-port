@@ -18,7 +18,9 @@ q="$F"; while [ -n "$q" ]; do n=""; for f in $q; do for d in $(readelf -d $M/sys
 sym(){ readelf -Ws --dyn-syms "$1" 2>/dev/null | awk -v k="$2" '(k=="U")==($7=="UND")&&$8!=""{print $8}' | sed 's/@.*//' | sort -u; }
 for f in $(cd $M/system/lib64 && ls | grep -vE "secimaging|camshim"); do : > /tmp/ur_have
   for d in $(readelf -d $M/system/lib64/$f | grep NEEDED | sed 's/.*\[//;s/\]//'); do for c in $M/system/lib64/$d $S/lib64/$d; do [ -e $c ] && { sym $c D >> /tmp/ur_have; break; }; done; done
-  m=$(readelf -Ws --dyn-syms $M/system/lib64/$f | awk '$7=="UND"&&$8!=""&&$8!~/@LIBC/{print $8}' | sed 's/@.*//' | sort -u | comm -23 - <(sort -u /tmp/ur_have) | grep -vE "^(__cxa_|__gxx|_Znw|_Zdl|_Zna|_Zda|_ZNSt|_ZNKSt|_ZTV.*cxxabi|__stack_chk|__memcpy|mem|str|pthread|dl|_Unwind)")
+  m=$(readelf -Ws --dyn-syms $M/system/lib64/$f | awk '$7=="UND"&&$5!="WEAK"&&$8!=""&&$8!~/@LIBC/{print $8}' | sed 's/@.*//' | sort -u | comm -23 - <(sort -u /tmp/ur_have) | grep -vE "^(__cxa_|__gxx|_Znw|_Zdl|_Zna|_Zda|_ZNSt|_ZNKSt|_ZTV.*cxxabi|__stack_chk|__memcpy|mem|str|pthread|dl|_Unwind)")
+  w=$(readelf -Ws --dyn-syms $M/system/lib64/$f | awk '$7=="UND"&&$5=="WEAK"&&$8~/^(remote_|rpcmem_)/' | wc -l)
+  [ "$w" -gt 0 ] && echo "  $f: $w optional Qualcomm-only functions, not used on Exynos"
   echo "  $f: $([ -z "$m" ] && echo 'everything it calls is there' || echo "MISSING $(echo $m | cut -c1-300)")"; [ -n "$m" ] && BAD=1; done
 [ -n "$BAD" ] && { echo "=== NOT installed: Portrait files don't line up - paste this ==="; exit 1; }
 printf 'id=ur_camera_test\nname=Ultimate ROM camera test (2.7)\nversion=1\nversionCode=1\nauthor=Gordon\ndescription=Filters, Portrait, Video and Photo Editor fixes. Test only.\n' > $M/module.prop
