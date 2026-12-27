@@ -385,3 +385,8 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Test module: tools/camera_module.sh (APatch).
 - Version codes: 2.6.10 = 270, so 2.7 must be 271 or higher.
 - Applied to every build by tools/sync_camera.sh (called from build_zip.sh). It checks the A51 files are the tested ones.
+
+## Adaptive Clock (Stretch Font) - cause found, not fixed yet (Dec 27, planned for 2.7.1)
+- DressRoom and the stretch font code are stock and active (stretchable=true). A Gallery photo passes the wallpaper check, then subject detection fails: `UNF_DEBUG ... Snap failed`, errorCode 1, 0 objects.
+- Samsung engine: /system/lib64/libdvs.camera.samsung.so, models in /vendor/etc/saiv/image_understanding/db/dvs (type from SEC_FLOATING_FEATURE_VIDEO_CONFIG_VIDEO_CLIPPING_MODE). NPU modes use .nnc/.dla/.dlc; GPU uses .tflite.
+- The deepsky SDK uses ArcSoft (libobjectcapture_jni.arcsoft.so) instead when that setting does not contain "unifiedclipper". tools/clipper_find.py lists which parts the dumps have.
