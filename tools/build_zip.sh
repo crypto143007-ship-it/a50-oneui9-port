@@ -33,9 +33,10 @@ fi
 # installer files (updater-script, aroma-config, ur_firstboot.sh)
 bash "$R/tools/sync_installer.sh" > /dev/null
 # camera: Video, Filters, Photo Editor, Portrait
-bash "$R/tools/sync_camera.sh" "$S" || exit 1
+set -o pipefail; LOG=~/build_zip.log; : > $LOG   # these lines go on the screen and into the log
+bash "$R/tools/sync_camera.sh" "$S" 2>&1 | tee -a $LOG || exit 1
 # Adaptive Clock
-bash "$R/tools/sync_clock.sh" "$S" || exit 1
+bash "$R/tools/sync_clock.sh" "$S" 2>&1 | tee -a $LOG || exit 1
 # stray backup files in the tree break the image build (no fs_config entry)
 find $S -name '*.bak' -o -name '*.orig' -o -name '*~' | while read f; do echo "removing stray $f"; rm -f "$f"; done
 echo "ROM v$VER ($CODE): building in the background - follow with: tail -f ~/build_zip.log"
@@ -57,4 +58,4 @@ nohup bash -c "
   rm -f '$OUT' && cd zipdir && zip -qr '$OUT' .
   echo; echo '===== DONE ====='; ls -la '$OUT'; md5sum '$OUT'
   [ \$(stat -c %s '$OUT') -lt 4294967295 ] && echo 'size OK (< 4 GB)' || echo '!! OVER 4 GB - AROMA cannot open it'
-" > ~/build_zip.log 2>&1 &
+" >> ~/build_zip.log 2>&1 &

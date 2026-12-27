@@ -1,0 +1,25 @@
+#!/bin/bash
+# Look inside the finished system image and check the camera and clock fixes are really in it. Read-only.
+#   bash tools/check_build.sh [version] [system image]
+V=$1; I=${2:-~/s26fe/system_new.img}; S=~/s26fe/sys17/system/system; T=$(mktemp -d ~/check_build.XXXX); trap 'rm -rf "$T"' EXIT; bad=0
+[ -s "$I" ] || { echo "!! $I not found"; exit 1; }
+echo "image: $(ls -la --time-style=+'%b %d %H:%M' "$I" | awk '{print $5, $6, $7, $8}')"
+if debugfs -R "stat /" "$I" 2>/dev/null | grep -q Inode; then K=ext4
+elif command -v fsck.erofs >/dev/null; then K=erofs; echo "unpacking the image to look inside (a few minutes)"; fsck.erofs --extract="$T/fs" "$I" >/dev/null 2>&1
+else echo "!! cannot read this image: sudo apt install erofs-utils"; exit 1; fi
+P=""; get(){ rm -f "$T/f"; if [ $K = ext4 ]; then debugfs -R "dump $P/$1 $T/f" "$I" >/dev/null 2>&1; else cp "$T/fs$P/$1" "$T/f" 2>/dev/null; fi; [ -s "$T/f" ]; }
+get build.prop && grep -q '^ro.ur.version=' "$T/f" || { P=/system; get build.prop || { echo "!! could not read the system files from the image"; exit 1; }; }
+v=$(grep -m1 '^ro.ur.version=' "$T/f" | cut -d= -f2); echo "version: $v ($(grep -m1 '^ro.ur.versioncode=' "$T/f" | cut -d= -f2))"
+[ -z "$V" ] || [ "$V" = "$v" ] || { echo "  !! expected $V"; bad=1; }
+chk(){ if get "$2"; then h=$(md5sum "$T/f" | cut -c1-8); [ "$h" = "$3" ] && echo "  OK       $1: ${2##*/}" || { echo "  !! WRONG $1: ${2##*/} ($h)"; bad=1; }; else echo "  !! MISSING $1: ${2##*/}"; bad=1; fi; }
+R=$(cd "$(dirname "$0")/.." && pwd); m(){ md5sum "$1" 2>/dev/null | cut -c1-8; }
+chk Video cameradata/camera-feature.xml "$(m $R/camera/camera-feature.xml)"
+chk Filters lib64/libcamshim.so "$(m $R/camera/shim/libcamshim.so)"
+[ "$(python3 $R/tools/camlib_fix.py $S 2>&1 | grep -c 'already fixed')" = 2 ] || { echo "  !! Filters: the build folder is not fixed"; bad=1; }
+for f in libsecimaging_pdk.camera.samsung.so libsecimaging.camera.samsung.so; do chk "Filters/Editor" lib64/$f "$(m $S/lib64/$f)"; done
+chk Portrait lib64/libDualCamBokehCapture.camera.samsung.so 0daabfa7
+chk Portrait lib64/libdualcam_refocus_image.so 1181092d
+chk Clock lib64/libobjectcapture.arcsoft.so 7fd20d4d
+chk Clock lib64/libobjectcapture_jni.arcsoft.so 2ac12879
+get etc/floating_feature.xml && ! grep -q VIDEO_CONFIG_VIDEO_CLIPPING_MODE "$T/f" && echo "  OK       Clock: setting" || { echo "  !! WRONG Clock: setting"; bad=1; }
+[ $bad = 0 ] && echo "== ALL IN - safe to flash and test" || { echo "== NOT RIGHT - do not flash, paste this"; exit 1; }
