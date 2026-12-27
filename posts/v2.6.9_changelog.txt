@@ -1,0 +1,6 @@
+Ultimate ROM v2.6.9 for Samsung Galaxy A50 (One UI 9 / Android 17)
+
+- Fixed: Chrome opened but pages stayed blank. It now works with SELinux enforcing, on the current Chrome version.
+- Known issues: Portrait and Video can crash the camera, videos inside Telegram and Messenger may not play (open them in an external player), and the Gallery photo editor closes.
+- Wi-Fi tip: if it says "waiting for a better connection", turn off Settings > Connections > Wi-Fi > Intelligent Wi-Fi > Switch to mobile data.
+- Updating from 2.6.x: a dirty flash is fine. If the Play Store shows blank pages or asks you to sign in, sign in to your Google account again.
