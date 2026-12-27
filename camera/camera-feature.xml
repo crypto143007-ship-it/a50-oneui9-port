@@ -1,10 +1,12 @@
 <?xml version= "1.0" encoding= "UTF-8"?>
 <!--
   camera-feature.xml — Ultimate ROM (Samsung Galaxy A50, One UI 9 / Android 17 port)
-  Base: stock Samsung Galaxy A50 (SM-A505F) firmware cameradata/camera-feature.xml, verbatim,
+  Base: stock Samsung Galaxy A50 (SM-A505F) firmware cameradata/camera-feature.xml,
   plus one Samsung compatibility flag (SUPPORT_PRO_RESET=false, a standard key also in A51/S26 FE
   stock) so the One UI 9 Pro panel does not take the reset-list path the old A50 config never
   populated. Every mode and resolution is Samsung's own A50 config.
+  Changed for this port: video VDIS, super-VDIS and HDR off (they crash the A50 camera HAL here), and rear
+  video snapshot sizes set to ones the A50 HAL offers.
   Also adds Single Take, configured from stock Samsung Galaxy A51 (SM-A515F) firmware, the A50's
   closest sibling (same Exynos 9611); A51 even carries SINGLE_TAKE_PHOTO_LOW_PERFORMANCE for this
   chip class. Keys/values verbatim from A51 stock; order set to 4 for the A50's free slot.
