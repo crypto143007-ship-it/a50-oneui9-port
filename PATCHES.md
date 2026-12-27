@@ -413,3 +413,4 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - About 40 other stock product overlays are not in our build either (see gms_overlay_check.sh output). Go through them for 2.7.1.
 - 2.7.0 with the location fix: md5 4d79777e2cec99335b354f91a10f559c, 4133414532 bytes (replaces 4ad009c3..., which passed the clock, cut-out, Video and Chrome tests). Location test pending.
 - 2.7.0 (271) RELEASED Dec 27: md5 4d79777e2cec99335b354f91a10f559c. Location fix confirmed on the A50: Play Services allowed 2/2, on the provider list, Maps finds the phone outdoors.
+- Dec 27: DRParser logs "Keystring not in the list" for *#2263#. Its list is in /system/etc/*_keystrings.dat (RSA encrypted, read with the key inside DRParser). RilServiceModeApp has the 2263 receiver and DRParser holds the KEYSTRING permission, so only the list is in the way. tools/dialcode_files.sh collects the lists.
