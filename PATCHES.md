@@ -304,7 +304,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Traceur (Developer options > System tracing) was missing: lost in an early debloat. Restored from stock S26 FE
   system/app/Traceur (APK only, no stock oat). Perms 755/644.
 
-## Camera Effects > Face first-tap crash - ROOT CAUSE FOUND (not fixable; parked) - Dec 23
+## Camera Effects > Face first-tap crash - SOLVED Dec 27 (the explanation below was wrong, see "Portrait and Filters")
 - Symptom: first tap on Effects > Face closes Samsung Camera; reopen works. Filters also freeze on pick.
 - Tombstone chain (com.sec.android.app.camera): a GraphicBuffer (NV21, format 286) is torn down while still
   referenced -> use-after-free. Manifests in whichever thread touches the freed buffer first:
@@ -373,14 +373,15 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - CONFIRMED Dec 27: Photo Editor opens and stays open with the fix (live test, enforcing). build_zip.sh applies it to
   every build. Probably also behind the Effects > Face crash blamed above on "A14 Mali vs A17 libui".
 
-## Portrait and Filters - causes found, fixes in testing for 2.7 (Dec 27)
+## Portrait and Filters - FIXED for 2.7 (Dec 27, all four confirmed with the test module, enforcing)
 - Filters freeze: libsecimaging_pdk calls android::SurfaceTexture methods, but in Android 17 the object behind a Java
   SurfaceTexture is always LegacySurfaceTexture (ASurfaceTexture_route* go straight to it). Different layout, so
   detachFromContext() waits on a bogus mutex forever. Fix: tools/camlib_fix.py redirects the 7 calls through
   libcamshim.so. It also corrects MediaPlayer/HeifCapture/HeifCaptureImage sizes in the same library.
 - Portrait: libDualCamBokehCapture is from the S26 FE but the blur engine (libdualcam_refocus_image) is from A51 stock
   and lacks over 30 functions it calls -> "PreProcess not exists" -> crash in the failure path. The S26 FE engine is
-  331 MB (~240 MB zipped, breaks the 4 GB zip limit). Fix being tested: A51 stock front end (UniBuild_A50newBase),
+  331 MB (~240 MB zipped, breaks the 4 GB zip limit). Fix: A51 stock front end (UniBuild_A50newBase),
   whose needs the A51 engine fully covers.
 - Test module: tools/camera_module.sh (APatch).
 - Version codes: 2.6.10 = 270, so 2.7 must be 271 or higher.
+- Applied to every build by tools/sync_camera.sh (called from build_zip.sh). It checks the A51 files are the tested ones.
