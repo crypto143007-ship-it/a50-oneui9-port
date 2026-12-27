@@ -399,3 +399,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - S20 FE stock (G780FXXSOFYJ1) has a third version (d5b01f88, JNI 6491857e). Testing it on the A50: if it runs, ship it instead, straight from official firmware.
 - Dec 27, final: the S20 FE's engine (1.0.3.67) works on the A50 with platform 0 (object found, ~2.5 s); with 4, which the apps send for Exynos, it starts but finds nothing. tools/clock_fix.py changes one instruction in the JNI library (mov w2, wN -> mov w2, wzr) so it always uses 0. sync_clock.sh now takes both files only from the official SM-G780F firmware (md5 checked); the older engine from the port folders is no longer used. The first 2.7.0 test zip (md5 3245c256...) had the older engine and is not to be released.
 - Final 2.7.0 build: md5 4ad009c329e45a70d3a766dd9406394f, 4133402019 bytes (flash test pending).
+
+## To do for 2.7.1: *#2263# (Band Selection) from the dialer - tester request, Dec 27
+- Dialing it does nothing. This works as root: am broadcast -a com.samsung.android.action.SECRET_CODE -n com.sec.android.RilServiceModeApp/.SecKeyStringBroadcastReceiver -d android_secret_code://2263
+- So the receiver is in the ROM and works; the step from the dialer (DRParser) to it is what fails. tools/dialcode_log.sh collects what is needed.
