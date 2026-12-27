@@ -32,6 +32,14 @@ else
 fi
 # installer files (updater-script, aroma-config, ur_firstboot.sh)
 bash "$R/tools/sync_installer.sh" > /dev/null
+# camera config: the repo copy is the real one. VDIS/HDR on for video crashes the camera HAL (2.6.8-2.6.9).
+CF=$R/camera/camera-feature.xml; CD=$S/cameradata/camera-feature.xml
+if grep "CAMCORDER_RESOLUTION_FEATURE_MAP" "$CF" | grep -qE ' (super-)?vdis="true"| hdr="true"'; then
+  echo "!! STOPPED: camera-feature.xml has video VDIS/HDR on - that crashes Video on the A50"; exit 1; fi
+python3 -c "import sys,xml.dom.minidom as m; m.parse(sys.argv[1])" "$CF" || { echo "!! STOPPED: camera-feature.xml is not valid"; exit 1; }
+cmp -s "$CF" "$CD" || { cp -f "$CF" "$CD" && echo "camera config: updated from the repo"; }
+# libraries that allocate Android 17's GraphicBuffer too small (Photo Editor / camera filter crashes)
+python3 "$R/tools/gbuf_fix.py" "$S" --apply | grep -vE "32-bit|^  ok " || { echo "!! STOPPED: gbuf_fix failed"; exit 1; }
 # stray backup files in the tree break the image build (no fs_config entry)
 find $S -name '*.bak' -o -name '*.orig' -o -name '*~' | while read f; do echo "removing stray $f"; rm -f "$f"; done
 echo "ROM v$VER ($CODE): building in the background - follow with: tail -f ~/build_zip.log"
