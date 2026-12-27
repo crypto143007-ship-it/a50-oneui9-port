@@ -19,5 +19,7 @@ get system/build.prop bp || die "cannot read the system partition ($(file -b sys
 v=$(grep -m1 -E '^ro.(system.)?build.version.incremental=' bp | cut -d= -f2); echo "firmware: $v"; ok=1
 for x in libobjectcapture.arcsoft.so:7fd20d4d libobjectcapture_jni.arcsoft.so:2ac12879; do f=${x%:*}; get system/lib64/$f $f || { echo "  $f: not in this firmware"; ok=0; continue; }
   h=$(md5sum $f | cut -c1-8); [ $h = ${x#*:} ] && echo "  $f: $h MATCH" || { echo "  $f: $h different"; ok=0; }; done
-if [ $ok = 1 ]; then cp libobjectcapture*.so "$OUT/"; echo "$n | $v" > "$OUT/source.txt"; echo "== CLEAR: official Samsung files, saved in ~/stock_engine - the build will use these"; else echo "== no match in this firmware"; fi
+if [ $ok = 1 ]; then cp libobjectcapture*.so "$OUT/"; echo "$n | $v" > "$OUT/source.txt"; echo "== CLEAR: official Samsung files, saved in ~/stock_engine - the build will use these"; elif [ -s libobjectcapture.arcsoft.so ] && [ -s libobjectcapture_jni.arcsoft.so ]; then
+  K=~/stock_engine_try/$v; mkdir -p "$K"; cp libobjectcapture*.so "$K/"; echo "$n | $v" > "$K/source.txt"; echo "== different version, saved in ~/stock_engine_try/$v - test it with: bash tools/clock_engine.sh ~/stock_engine_try/$v"
+else echo "== no match in this firmware"; fi
 cd ~; rm -rf "$W"
