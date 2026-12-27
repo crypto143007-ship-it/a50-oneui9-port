@@ -26,6 +26,7 @@ Ultimate ROM brings the Galaxy S26 FE system (One UI 9.0, Android 17) to the Gal
 [SIZE=5][B]What's new in 2.6.9[/B][/SIZE]
 [LIST]
 [*][B]Fixed: Chrome opened but pages stayed blank.[/B] It now works with SELinux enforcing, on the current Chrome version
+[*][B]Fixed: Wi-Fi dropping with "waiting for a better connection".[/B] Switch to mobile data is now off by default (you can turn it back on)
 [/LIST]
 
 [SIZE=5][B]2.6.8[/B][/SIZE]
@@ -121,7 +122,7 @@ APatch: patch the main kernel's boot.img in the APatch app ("Select a boot image
 [*][B]No VoLTE icon after a dirty flash?[/B] Settings > General management > Reset > Reset network settings.
 [*][B]Chrome stuck on a blank page?[/B] Update to 2.6.9, which fixes it.
 [*][B]Play Store asks you to sign in or shows blank pages?[/B] Sign in to your Google account again (Settings > Accounts and backup > Manage accounts).
-[*][B]Wi-Fi says "waiting for a better connection"?[/B] Settings > Connections > Wi-Fi > Intelligent Wi-Fi > turn off Switch to mobile data.
+[*][B]Wi-Fi says "waiting for a better connection"?[/B] 2.6.9 fixes this. On older versions: Settings > Connections > Wi-Fi > Intelligent Wi-Fi > turn off Switch to mobile data.
 [*][B]Ad-block module broke internet[/B] right after enabling it? Reboot once.
 [*][B]A root module misbehaves under Enforcing?[/B] Switch to the Permissive kernel in the Ultimate ROM app.
 [*][B]Faster GPS[/B]: keep Settings > Location > Location services > Google Location Accuracy on.

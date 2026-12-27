@@ -352,3 +352,8 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Known: the tree's stock policy part also has init, vendor_init, shell, system_server, toolbox, bpfloader and
   bluetooth permissive (added before ur.cil existed). Don't describe the ROM as "fully enforcing".
 - Tools: chrome_trace.sh (syscall recording), chrome_label_test.sh (live test). avc_reveal.sh reboots the A50: disabled.
+
+## Wi-Fi "waiting for a better connection" (Dec 26, 2.6.9)
+- Samsung's "Switch to mobile data" (Intelligent Wi-Fi) drops Wi-Fi when the A50 roams between bands.
+- ur_firstboot.sh sets global wifi_watchdog_poor_network_test_enabled=0 once (fresh installs and updates); a flag
+  file keeps it from overriding a user who turns it back on.

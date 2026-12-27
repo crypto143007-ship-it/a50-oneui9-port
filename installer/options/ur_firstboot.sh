@@ -4,6 +4,13 @@ C=/data/ur_choices; [ -f $C ] || C=/cache/ur_choices; [ -f $C ] && . $C
 settings put global hidden_api_policy 1
 # v2.3: 5 GHz hotspot (SoftapOverlay rebuilt; Samsung caches chip 5G support as false)
 settings put secure wifi_ap_chip_support5g true
+# v2.6.9: Intelligent Wi-Fi > "Switch to mobile data" off by default. With it on, the A50 drops Wi-Fi
+# ("waiting for a better connection") when it roams between bands. Once only, so users can turn it back on.
+W=/data/local/tmp/.ur_wifi_smd_off
+if [ ! -f $W ]; then
+  settings put global wifi_watchdog_poor_network_test_enabled 0
+  [ "$(settings get global wifi_watchdog_poor_network_test_enabled)" = 0 ] && touch $W
+fi
 if [ "$setupwiz" = 1 ]; then
   # Samsung setup wizard chosen: leave the phone "not set up" - the wizard marks it done itself
   :
