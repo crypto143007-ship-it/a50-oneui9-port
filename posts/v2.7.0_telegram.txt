@@ -1,6 +1,7 @@
 🚀 Ultimate ROM v2.7.0 is out! (One UI 9 / Android 17 for Galaxy A50)
 
 📸 The camera release. Fixed: Video, Portrait, Filters, Effects > Face, and Samsung's Photo Editor in Gallery.
+📍 Fixed: Google Play Services had no location access, so Google Maps could fail to find you.
 🕒 New: Adaptive Clock. The lock screen clock stretches around the person or animal in your photo.
 ✂️ New: cut a subject out of a photo in Gallery. Touch and hold it.
 

@@ -37,6 +37,8 @@ set -o pipefail; LOG=~/build_zip.log; : > $LOG   # these lines go on the screen 
 bash "$R/tools/sync_camera.sh" "$S" 2>&1 | tee -a $LOG || exit 1
 # Adaptive Clock
 bash "$R/tools/sync_clock.sh" "$S" 2>&1 | tee -a $LOG || exit 1
+# Google Play Services on the location provider list (Maps, network location)
+bash "$R/tools/gms_location.sh" check 2>&1 | tee -a $LOG || exit 1
 # stray backup files in the tree break the image build (no fs_config entry)
 find $S -name '*.bak' -o -name '*.orig' -o -name '*~' | while read f; do echo "removing stray $f"; rm -f "$f"; done
 echo "ROM v$VER ($CODE): building in the background - follow with: tail -f ~/build_zip.log"

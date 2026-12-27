@@ -23,4 +23,6 @@ python3 $R/tools/clock_fix.py "${CLOCK_SRC:-$HOME/stock_engine_try/G780FXXSOFYJ1
 chk Clock lib64/libobjectcapture.arcsoft.so d5b01f88
 chk Clock lib64/libobjectcapture_jni.arcsoft.so "$(m $T/clk/libobjectcapture_jni.arcsoft.so)"
 get etc/floating_feature.xml && ! grep -q VIDEO_CONFIG_VIDEO_CLIPPING_MODE "$T/f" && echo "  OK       Clock: setting" || { echo "  !! WRONG Clock: setting"; bad=1; }
+O=system_ext/overlay/URGmsLocation/URGmsLocation.apk; chk Location $O "$(m $S/$O)"
+chk Location etc/ur_firstboot.sh "$(m $R/installer/options/ur_firstboot.sh)"
 [ $bad = 0 ] && echo "== ALL IN - safe to flash and test" || { echo "== NOT RIGHT - do not flash, paste this"; exit 1; }

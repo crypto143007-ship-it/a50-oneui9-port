@@ -6,5 +6,6 @@ Ultimate ROM v2.7.0 for Samsung Galaxy A50 (One UI 9 / Android 17)
 - Fixed: Portrait crashing the camera.
 - Fixed: camera Filters freezing, and Effects > Face closing the camera on the first tap.
 - Fixed: Gallery Photo Editor closing when you tap Edit.
+- Fixed: Google Play Services had no location access, so Google Maps and other apps could fail to find you.
 - Known issues: videos inside Telegram and Messenger may not play (open them in an external player), and face unlock can be unreliable.
 - Updating from 2.6.x: a dirty flash is fine. Flashing replaces the boot image, so APatch users need to patch it again.

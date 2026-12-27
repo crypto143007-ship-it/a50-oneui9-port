@@ -33,6 +33,7 @@ Ultimate ROM brings the Galaxy S26 FE system (One UI 9.0, Android 17) to the Gal
 [*][B]Fixed: Portrait[/B] crashing the camera
 [*][B]Fixed: Filters[/B] freezing, and Effects > Face closing the camera on the first tap
 [*][B]Fixed: Gallery Photo Editor[/B] closing when you tap Edit
+[*][B]Fixed: location[/B]. Google Play Services had no location access, so Google Maps and other apps could fail to find you
 [/LIST]
 
 [SIZE=5][B]2.6.9[/B][/SIZE]

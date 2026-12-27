@@ -11,6 +11,18 @@ if [ ! -f $W ]; then
   settings put global wifi_watchdog_poor_network_test_enabled 0
   [ "$(settings get global wifi_watchdog_poor_network_test_enabled)" = 0 ] && touch $W
 fi
+# v2.7.0: Play Services had no location access (it was missing from the system's location provider list, now fixed).
+# Android only applies that list at first setup, so do it once for phones updated without a wipe.
+# Skipped if the user has set this permission themselves; can be turned off in Settings afterwards.
+G=/data/local/tmp/.ur_gms_location; Y=com.google.android.gms
+if [ ! -f $G ]; then
+  case "$(dumpsys package $Y 2>/dev/null | grep -m1 'ACCESS_FINE_LOCATION: granted=')" in
+    *USER_SET*|*USER_FIXED*) touch $G ;;
+    *) pm grant $Y android.permission.ACCESS_COARSE_LOCATION
+       pm grant $Y android.permission.ACCESS_FINE_LOCATION && touch $G
+       pm grant $Y android.permission.ACCESS_BACKGROUND_LOCATION ;;
+  esac
+fi
 if [ "$setupwiz" = 1 ]; then
   # Samsung setup wizard chosen: leave the phone "not set up" - the wizard marks it done itself
   :
