@@ -361,3 +361,13 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 ## Codec survey for 2.7 (Dec 26, 2.6.9 on the A50, tools/codec_check.py)
 - Present: H.264, HEVC, VP8, VP9, MPEG-4 (hardware); AV1 (software); MP3, AAC, FLAC, Opus, Vorbis, PCM, WMA, AMR-NB/WB.
 - Missing: H.266 (VVC). Unconfirmed: APE, DSD (reader present, no decoder listed), MIDI, Bluetooth LDAC/AAC/LC3.
+
+## Video crash regression, 2.6.8-2.6.9 (found Dec 27)
+- The Dec 24 rebuild of camera-feature.xml from stock A50 brought back vdis/super-vdis/hdr="true" for the rear video
+  sizes, undoing the earlier fix. Camera HAL then aborts in ExynosCameraPPUniPluginSWVdis::getVideoOutInfo (stack
+  corruption). Turned off again. KEEP THESE OFF whenever this file is rebuilt from stock.
+
+## GraphicBuffer size bug: Photo Editor + camera filters (found Dec 26)
+- libsecimaging(_pdk).camera.samsung.so do new(0x100) for android::GraphicBuffer; Android 17's is 0xd30, so each buffer
+  overwrites ~3 KB of heap. tools/gbuf_fix.py patches the size. All other 64-bit libs in the ROM use 0xd30.
+- This probably replaces the "A14 Mali vs A17 libui" explanation of the Effects > Face crash above.
