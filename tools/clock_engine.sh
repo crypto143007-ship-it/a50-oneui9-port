@@ -17,3 +17,4 @@ for v in ${1:+pick} ${1:-new old}; do case "$1" in ?*) [ $v = pick ] || continue
   done; done; }
 run "$1" 2>&1 | tee $O/result.txt; adb shell rm -rf $D
 python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1][:-4],'zip',sys.argv[2])" $Z $O; echo "== done: ~/clock_engine.zip ($(du -h $Z | cut -f1))"
+if [ -n "$1" ]; then grep -q "platform 4:.*init=0.*objects=1" $O/result.txt && echo "== WORKS on the A50" || { echo "== does NOT work on the A50"; exit 1; }; fi

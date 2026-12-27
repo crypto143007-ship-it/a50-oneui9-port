@@ -12,8 +12,10 @@ SF_URL=https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-
 Z=~/s26fe/Ultimate_Rom_OneUI9_A50_v$V.zip
 cd "$(dirname "$0")/.."
 [ -f "$Z" ] || { echo "missing $Z"; exit 1; }
-if [ -f ~/s26fe/sys17/system/system/lib64/libobjectcapture.arcsoft.so ] && [ ! -f ~/stock_engine/source.txt ]; then
-  echo "!! NOT RELEASED: the Adaptive Clock files are not matched to official Samsung firmware yet. Run tools/stock_engine.sh first"; exit 1; fi
+E=~/s26fe/sys17/system/system/lib64/libobjectcapture.arcsoft.so
+if [ -f $E ] && [ "$(md5sum $E | cut -c1-8)" != d5b01f88 ]; then echo "!! NOT RELEASED: the Adaptive Clock engine is not the official S20 FE one"; exit 1; fi
+bash tools/check_build.sh "$V" || { echo "!! NOT RELEASED: the built image did not pass the check"; exit 1; }
+[ "$Z" -nt ~/s26fe/system_new.img ] || { echo "!! NOT RELEASED: the zip is older than the system image"; exit 1; }
 SIZE=$(stat -c %s "$Z"); [ "$SIZE" -lt 4294967296 ] || { echo "zip over 4 GB - AROMA can't read it"; exit 1; }
 echo "MD5..."; MD5=$(md5sum "$Z" | cut -d' ' -f1)
 PATCH=$(grep -m1 "^ro.build.version.security_patch=" ~/s26fe/sys17/system/system/build.prop | cut -d= -f2)

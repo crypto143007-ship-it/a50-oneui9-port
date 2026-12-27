@@ -19,7 +19,8 @@ chk Filters lib64/libcamshim.so "$(m $R/camera/shim/libcamshim.so)"
 for f in libsecimaging_pdk.camera.samsung.so libsecimaging.camera.samsung.so; do chk "Filters/Editor" lib64/$f "$(m $S/lib64/$f)"; done
 chk Portrait lib64/libDualCamBokehCapture.camera.samsung.so 0daabfa7
 chk Portrait lib64/libdualcam_refocus_image.so 1181092d
-chk Clock lib64/libobjectcapture.arcsoft.so 7fd20d4d
-chk Clock lib64/libobjectcapture_jni.arcsoft.so 2ac12879
+python3 $R/tools/clock_fix.py "${CLOCK_SRC:-$HOME/stock_engine_try/G780FXXSOFYJ1}" "$T/clk" >/dev/null 2>&1
+chk Clock lib64/libobjectcapture.arcsoft.so d5b01f88
+chk Clock lib64/libobjectcapture_jni.arcsoft.so "$(m $T/clk/libobjectcapture_jni.arcsoft.so)"
 get etc/floating_feature.xml && ! grep -q VIDEO_CONFIG_VIDEO_CLIPPING_MODE "$T/f" && echo "  OK       Clock: setting" || { echo "  !! WRONG Clock: setting"; bad=1; }
 [ $bad = 0 ] && echo "== ALL IN - safe to flash and test" || { echo "== NOT RIGHT - do not flash, paste this"; exit 1; }
