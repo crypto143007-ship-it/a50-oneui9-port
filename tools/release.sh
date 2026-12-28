@@ -20,7 +20,11 @@ SIZE=$(stat -c %s "$Z"); [ "$SIZE" -lt 4294967296 ] || { echo "zip over 4 GB - A
 echo "MD5..."; MD5=$(md5sum "$Z" | cut -d' ' -f1)
 PATCH=$(grep -m1 "^ro.build.version.security_patch=" ~/s26fe/sys17/system/system/build.prop | cut -d= -f2)
 FN=$(basename "$Z")
-if [ -n "$SF_USER" ]; then echo "Uploading to SourceForge ..."; rsync -ah --progress -e ssh "$Z" "$SF_USER@frs.sourceforge.net:$SF_DIR/"
+if [ -n "$SF_USER" ]; then echo "Uploading to SourceForge (continues where it stopped if the connection drops) ..."; n=1
+  until rsync -ah --progress --partial-dir=.ur-partial --timeout=120 -e "ssh -o ServerAliveInterval=20 -o ServerAliveCountMax=6" "$Z" "$SF_USER@frs.sourceforge.net:$SF_DIR/"; do
+    [ $n -lt 6 ] || { echo "!! NOT RELEASED: the upload kept failing. Run the same command again to continue it."; exit 1; }
+    n=$((n+1)); echo "-- connection lost, trying again in 20 seconds (try $n of 6)"; sleep 20
+  done
 else
   # must already be on SourceForge (web upload): check the download link answers before publishing
   code=$(curl -sIL -o /dev/null -w '%{http_code}' "$SF_URL/$FN/download")
@@ -41,7 +45,7 @@ try:
 except Exception: pass
 json.dump(j, open("ota/update.json", "w"), indent=2); open("ota/update.json", "a").write("\n")
 PY
-git add ota/update.json && git commit -qm "ota: v$V" && git push -q
+git add ota/update.json && { git diff --cached --quiet || git commit -qm "ota: v$V"; }; git pull -q --rebase --autostash; git push -q
 echo; echo "===== Released v$V (MD5 $MD5, $SIZE bytes) — Ultimate ROM app users get it within a day ====="
 echo; echo "Ultimate ROM v$V for Galaxy A50"; cat "$L"
 echo "Download: https://ultimaterom.ca"; echo "MD5: $MD5"
