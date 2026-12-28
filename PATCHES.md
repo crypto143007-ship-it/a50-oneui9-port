@@ -442,3 +442,6 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
     counters 3990 and 817, which fit the call lengths, so the chip seems to receive the headset audio; the sound is lost between that chip and ABOX.
     Phone runs the A51's calliope_dram.bin (206b5b79; stock A50 is 28eb1954). Bluetooth HAL files are exact A51 stock.
     Next: tools/chip_test.sh - try stock A50 firmware on the Bluetooth/Wi-Fi chip (temporary), then on the sound chip (backup + undo).
+  - chip_test.sh result: stock A50 mx140 set bind-mounted, still silent (reported version unchanged, so a chip reload is not proven).
+    calliope_sram.bin AND calliope_dram.bin differ from stock A50 (iva and mx140_bt.hcf are the same). /vendor is EROFS, so they can only be tested
+    with a vendor image: tools/vendor_snd.sh build|flash|undo (release files untouched, write verified in recovery).
