@@ -1,13 +1,13 @@
 {
-  "version": "2.7.0",
-  "versionCode": 271,
-  "date": "2026-12-27",
+  "version": "2.7.1",
+  "versionCode": 272,
+  "date": "2026-12-28",
   "security_patch": "2026-09-05",
-  "filename": "Ultimate_Rom_OneUI9_A50_v2.7.0.zip",
-  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.7.0.zip/download",
-  "md5": "4d79777e2cec99335b354f91a10f559c",
-  "size": 4133414532,
-  "changelog": "Ultimate ROM v2.7.0 for Samsung Galaxy A50 (One UI 9 / Android 17) - New: Adaptive Clock. The lock screen clock stretches around the person or animal in your photo (Settings > Wallpaper and style > Lock screen > Clock > Font and color > second font; use a Gallery photo and give it about 5 seconds). - New: cut a person or animal out of a photo in Gallery. Touch and hold the subject. - Fixed: Video mode crashing the camera (2.6.8 and 2.6.9). - Fixed: Portrait crashing the camera. - Fixed: camera Filters freezing, and Effects > Face closing the camera on the first tap. - Fixed: Gallery Photo Editor closing when you tap Edit. - Fixed: Google Play Services had no location access, so Google Maps and other apps could fail to find you. - Known issues: videos inside Telegram and Messenger may not play (open them in an external player), and face unlock can be unreliable. - Updating from 2.6.x: a dirty flash is fine. Flashing replaces the boot image, so APatch users need to patch it again.",
+  "filename": "Ultimate_Rom_OneUI9_A50_v2.7.1.zip",
+  "url": "https://sourceforge.net/projects/oneui9-a50-s26fe/files/a50-oneui9-s26fe-port/Ultimate_Rom_OneUI9_A50_v2.7.1.zip/download",
+  "md5": "2a7eecaf10916e52b8e3f8c8b017f533",
+  "size": 4141088820,
+  "changelog": "Ultimate ROM v2.7.1 for Samsung Galaxy A50 (One UI 9 / Android 17) - Fixed: Bluetooth calls. Calls on a headset had no sound and went back to the phone. Now they work both ways. - Fixed: videos inside Telegram and Messenger now play in the app. - Fixed: Google passwords, passkeys and autofill. Google is now the default like on a stock phone. If you use another password app, it is left alone. - Fixed: *#2263# (Band Selection) opens from the Samsung dialer, no root needed. - Known issues: Gallery's generative AI edits don't work, and face unlock can be unreliable. - Updating from 2.6.x or 2.7.0: a dirty flash is fine. Flashing replaces the boot image, so APatch users need to patch it again.",
   "kernels": [
     {
       "id": "",
