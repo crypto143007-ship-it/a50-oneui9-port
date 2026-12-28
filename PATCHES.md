@@ -450,6 +450,6 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
     BTM_ESCO_TRANSPORT_UNIT_SIZE_PCM16. Ours sends transport unit size 0 in the enhanced command ("us 0"), which the chip refuses (status 31).
     tools/bt_sco_fix.py sets it to 16 in the 6 CVSD/mSBC rows of libbluetooth_jni.so (12 bytes). Test: tools/unit_test.sh (enhanced command back on).
   - **PROVEN on the A50 (Dec 27, tools/unit_test.sh): sound both ways on a Bluetooth call.** Enhanced command with transport unit size 16 -> link status 0.
-    Tested with stock A50 calliope firmware; still to confirm with the released vendor (A51 calliope).
+    Confirmed with stock A50 calliope firmware (Dec 27) and with the released vendor, A51 calliope (Dec 28).
     In the ROM: tools/sync_bt.sh puts the fixed library in /system/etc/ur_bt, etc/init/ur_bt.rc bind-mounts it over the APEX copy on post-fs-data
     (before the zygote). Unit size value found in the public eurekadevelopment A50 and LineageOS motorola exynos9610 device trees.
