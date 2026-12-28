@@ -415,3 +415,8 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - 2.7.0 (271) RELEASED Dec 27: md5 4d79777e2cec99335b354f91a10f559c. Location fix confirmed on the A50: Play Services allowed 2/2, on the provider list, Maps finds the phone outdoors.
 - Dec 27: DRParser logs "Keystring not in the list" for *#2263#. Its list is in /system/etc/*_keystrings.dat (RSA encrypted, read with the key inside DRParser). RilServiceModeApp has the 2263 receiver and DRParser holds the KEYSTRING permission, so only the list is in the way. tools/dialcode_files.sh collects the lists.
 - Cause: 9 of 76 regions (GLB MM1 SIN STH THL XME XSP XTC XXV) list *#2263#, all with the same entry; GTO and 66 others do not. tools/keystrings_fix.py copies that entry into the rest on every build. For 2.7.1, needs a test on the phone.
+
+## Videos inside Telegram do not play - cause found (Dec 27, for 2.7.1)
+- Captured with tools/video_log.sh in Graph Messenger (ir.ilmili.telegraph, a Telegram client). The video decodes (OMX.Exynos.avc.dec); then the player moves it to another surface (MediaCodec.setOutputSurface) and that fails: `attachBuffer: generation number mismatch [buffer 0] [queue 21748740]` -> `failed to attach buffer` -> IllegalArgumentException -> ERROR_CODE_FAILED_RUNTIME_CHECK.
+- Path: ACodec::handleSetSurface (libstagefright 0xd3998) -> Surface::attachBuffer (libgui). Only OMX decoders go through ACodec, so newer Codec2 phones would not see it. Next: read Surface::attachBuffer / setGenerationNumber in libgui.
+- Facebook Messenger not captured yet; same cause is not confirmed.
