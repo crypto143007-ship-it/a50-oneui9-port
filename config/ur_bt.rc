@@ -1,0 +1,4 @@
+# Bluetooth calls: use the copy of libbluetooth_jni.so with the 16-bit call audio unit size (tools/bt_sco_fix.py).
+# Must run before the zygote starts, because /apex mounts are copied into its namespace. If this fails, the original library is used.
+on post-fs-data
+    mount none /system/etc/ur_bt/libbluetooth_jni.so /apex/com.android.bt/lib64/libbluetooth_jni.so bind

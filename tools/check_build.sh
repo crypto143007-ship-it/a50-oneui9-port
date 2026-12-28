@@ -26,6 +26,8 @@ get etc/floating_feature.xml && ! grep -q VIDEO_CONFIG_VIDEO_CLIPPING_MODE "$T/f
 O=system_ext/overlay/URGmsLocation/URGmsLocation.apk; chk Location $O "$(m $S/$O)"
 chk Location etc/ur_firstboot.sh "$(m $R/installer/options/ur_firstboot.sh)"
 get lib64/libgui.so && python3 $R/tools/gui_fix.py "$T/f" | grep -q "already fixed" && echo "  OK       In-app video: libgui.so" || { echo "  !! WRONG In-app video: libgui.so"; bad=1; }
+chk "Bluetooth calls" etc/ur_bt/libbluetooth_jni.so 8652560d
+chk "Bluetooth calls" etc/init/ur_bt.rc "$(m $R/config/ur_bt.rc)"
 python3 - "$T/fs$P" $R <<'X' 2>/dev/null && echo "  OK       Dialer codes: *#2263#" || { [ $K = ext4 ] && echo "  (dialer codes not checked on ext4)" || { echo "  !! WRONG Dialer codes"; bad=1; }; }
 import sys, runpy; r = sys.argv[2]; sys.argv = ['k', sys.argv[1], '--check']; runpy.run_path(r + '/tools/keystrings_fix.py', run_name='__main__')
 X
