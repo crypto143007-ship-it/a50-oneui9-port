@@ -465,3 +465,5 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   config_defaultContextualSearchPackageName is blank (stock: product/overlay/DefaultContextualSearchOverlay.apk) and the contextual_search service
   is not running. Test: tools/cts_test.sh. No model spoofing; if Google limits it by model, it stays out.
 - SkiaVK module (debug.hwui.renderer=skiavk): measured with tools/ui_test.sh, 3.2% late frames with OpenGL and with Vulkan. Not added.
+  First test used a fabricated overlay: accepted live, but gone after the reboot, so the service had no chance to start (says nothing about Google's side).
+  Second test: a real static overlay (tools/gms_circle.sh, URCircleSearch) as a root module, tools/cts_test.sh on. Not part of the build checks until it works.
