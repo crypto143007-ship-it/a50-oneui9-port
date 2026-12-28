@@ -16,7 +16,7 @@ read -rp ">> Hang up. Then press Enter: " _ </dev/tty
 adb shell dumpsys bluetooth_manager </dev/null > $T; echo "== call links"; python3 -I "$D/snooz_sco.py" $T | tail -8
 echo "== files on the phone"
 for f in $(su_ "ls /vendor/lib64/libbt-vendor.so /vendor/lib/libbt-vendor.so /vendor/lib64/hw/android.hardware.bluetooth@1.0-impl.so /vendor/lib/hw/android.hardware.bluetooth@1.0-impl.so /vendor/bin/hw/*bluetooth* /vendor/etc/wifi/mx140_bt.hcf /vendor/etc/wifi/mx140/conf/*/bt.hcf /vendor/etc/init/*bluetooth* /apex/com.android.bt/lib64/libbluetooth_jni.so 2>/dev/null" | grep ^/); do
-  n=$(echo ${f#/} | tr / _ | tr -c 'A-Za-z0-9._\n-' _); adb exec-out "su -c 'cat $f'" </dev/null > "$O/$n"; echo "$(md5sum < "$O/$n" | cut -c1-32) $(stat -c %s "$O/$n") $f"; done
+  n=$(echo ${f#/} | tr / _ | tr -c 'A-Za-z0-9._\n-' _); adb exec-out "su -c 'base64 $f'" </dev/null | tr -d '\r' | base64 -d > "$O/$n"; echo "$(md5sum < "$O/$n" | cut -c1-32) $(stat -c %s "$O/$n") $f"; done
 echo "== stock copies on this computer"
 find ~ -xdev \( -path ~/bt_files -o -name .cache \) -prune -o -type f \( -name "mx140_bt.hcf" -o -name "bt.hcf" -o -name "libbt-vendor.so" -o -name "android.hardware.bluetooth@1.0-impl.so" -o -name "calliope_*ram.bin" -o -name "mx140.bin" \) -print0 2>/dev/null | xargs -0 -r md5sum | sed "s#$HOME#~#" | sort | cut -c1-200 | head -80
 } 2>&1 | tee $O/result.txt

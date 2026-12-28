@@ -438,3 +438,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   - sco_deep.sh result: ABOX firmware finds the Bluetooth shared memory (magic b810fe82, v1.1) and runs both SCO directions (buffer index flips every 10 ms).
     HCI from the dump (tools/snooz_sco.py): voice setting 0x0060 (correct), link status 0, eSCO, CVSD air mode. Still silent both ways.
     Left to check: Bluetooth chip setup (mx140_bt.hcf / firmware / libbt-vendor, now A51's) or the modem voice feed. Test: tools/bt_files.sh (internet call + stock compare).
+  - bt_files.sh result: internet call is silent too, over a good link, so it is not the modem feed. End-of-call chip reports (event 90 31) hold
+    counters 3990 and 817, which fit the call lengths, so the chip seems to receive the headset audio; the sound is lost between that chip and ABOX.
+    Phone runs the A51's calliope_dram.bin (206b5b79; stock A50 is 28eb1954). Bluetooth HAL files are exact A51 stock.
+    Next: tools/chip_test.sh - try stock A50 firmware on the Bluetooth/Wi-Fi chip (temporary), then on the sound chip (backup + undo).
