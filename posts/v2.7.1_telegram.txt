@@ -1,0 +1,18 @@
+🚀 Ultimate ROM v2.7.1 is out! (One UI 9 / Android 17 for Galaxy A50)
+
+🎧 Fixed: Bluetooth calls. They had no sound and went back to the phone. Now they work both ways.
+🎬 Fixed: videos inside Telegram and Messenger play in the app.
+🔑 Fixed: Google passwords, passkeys and autofill. If you use another password app, it is left alone.
+📶 Fixed: *#2263# (Band Selection) opens from the Samsung dialer, no root needed.
+
+💡 From 2.6.x or 2.7.0: dirty flash is fine. APatch users: patch the boot image again after flashing.
+💡 Turned Google autofill off on purpose? Check it once after updating, it may be back on.
+⚠️ Careful in Band Selection: if you lose signal, set it back to automatic.
+⚠️ Known: Gallery's generative AI edits don't work. Face unlock can be unreliable. Boot ~75 s longer than it should (harmless).
+
+🎵 If Samsung Music stopped after a few seconds on Bluetooth, please try it on 2.7.1 and tell us which headset you use.
+
+📦 Download: https://ultimaterom.ca (or update from the Ultimate ROM app)
+md5 2a7eecaf10916e52b8e3f8c8b017f533
+
+Thanks to everyone who sent bug reports and logs 🙏

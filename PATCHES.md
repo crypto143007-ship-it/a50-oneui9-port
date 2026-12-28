@@ -458,3 +458,6 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   On Gordon's phone autofill_service pointed at the passkey service instead of an autofill service; tools/pass_test.sh checks that.
   Confirmed (Dec 28): with that value Android had no autofill service; with .autofill.service.AutofillService it shows "Service Label: Google".
   ur_firstboot.sh repairs blank or wrong values once on phones updated without a wipe; other password apps are left alone.
+- **2.7.1 (272) tested on the A50, Dec 28** (dirty flash over 2.7.0, zip md5 2a7eecaf10916e52b8e3f8c8b017f533): Bluetooth calls both ways without root,
+  music after a call, videos in Telegram and Messenger, *#2263#, Google autofill (repaired by itself), speaker, calls, Wi-Fi, camera, Chrome.
+  Still open: tester's Samsung Music 3 s stop (not reproduced), Gallery generative AI, face unlock reliability.

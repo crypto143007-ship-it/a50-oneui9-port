@@ -1,0 +1,8 @@
+Ultimate ROM v2.7.1 for Samsung Galaxy A50 (One UI 9 / Android 17)
+
+- Fixed: Bluetooth calls. Calls on a headset had no sound and went back to the phone. Now they work both ways.
+- Fixed: videos inside Telegram and Messenger now play in the app.
+- Fixed: Google passwords, passkeys and autofill. Google is now the default like on a stock phone. If you use another password app, it is left alone.
+- Fixed: *#2263# (Band Selection) opens from the Samsung dialer, no root needed.
+- Known issues: Gallery's generative AI edits don't work, and face unlock can be unreliable.
+- Updating from 2.6.x or 2.7.0: a dirty flash is fine. Flashing replaces the boot image, so APatch users need to patch it again.
