@@ -445,3 +445,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   - chip_test.sh result: stock A50 mx140 set bind-mounted, still silent (reported version unchanged, so a chip reload is not proven).
     calliope_sram.bin AND calliope_dram.bin differ from stock A50 (iva and mx140_bt.hcf are the same). /vendor is EROFS, so they can only be tested
     with a vendor image: tools/vendor_snd.sh build|flash|undo (release files untouched, write verified in recovery).
+  - vendor_snd.sh result: stock A50 calliope sram+dram confirmed on the phone, still silent. Sound chip firmware is not the cause.
+  - Lead: public trees for this chip (eurekadevelopment universal9610-common = A50, LineageOS motorola exynos9610-common) build with
+    BTM_ESCO_TRANSPORT_UNIT_SIZE_PCM16. Ours sends transport unit size 0 in the enhanced command ("us 0"), which the chip refuses (status 31).
+    tools/bt_sco_fix.py sets it to 16 in the 6 CVSD/mSBC rows of libbluetooth_jni.so (12 bytes). Test: tools/unit_test.sh (enhanced command back on).
