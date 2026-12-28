@@ -435,3 +435,6 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
     audio HAL switches to bt-sco-headset with all call streams started, but no sound either way. So the setting is needed but not enough.
     Call sound goes between the Bluetooth chip and the sound processor (ABOX) through shared memory (kernel scsc_bt_module.c / abox_bt.c, unmodified).
     Next: tools/sco_deep.sh (root) - kernel log, ABOX firmware log, voice setting, and whether the audio goes over HCI instead.
+  - sco_deep.sh result: ABOX firmware finds the Bluetooth shared memory (magic b810fe82, v1.1) and runs both SCO directions (buffer index flips every 10 ms).
+    HCI from the dump (tools/snooz_sco.py): voice setting 0x0060 (correct), link status 0, eSCO, CVSD air mode. Still silent both ways.
+    Left to check: Bluetooth chip setup (mx140_bt.hcf / firmware / libbt-vendor, now A51's) or the modem voice feed. Test: tools/bt_files.sh (internet call + stock compare).
