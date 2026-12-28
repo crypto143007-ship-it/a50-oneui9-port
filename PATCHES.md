@@ -453,3 +453,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
     Confirmed with stock A50 calliope firmware (Dec 27) and with the released vendor, A51 calliope (Dec 28).
     In the ROM: tools/sync_bt.sh puts the fixed library in /system/etc/ur_bt, etc/init/ur_bt.rc bind-mounts it over the APEX copy on post-fs-data
     (before the zygote). Unit size value found in the public eurekadevelopment A50 and LineageOS motorola exynos9610 device trees.
+- Google passwords won't turn on (tester report): the stock defaults for credential provider, primary provider, autofill and hybrid service live in
+  product/overlay/GmsConfigOverlayCommon.apk and were blank on the A50 (tools/overlay_dump.sh). Added with tools/gms_passwords.sh (URGmsPasswords, 4 settings).
+  On Gordon's phone autofill_service pointed at the passkey service instead of an autofill service; tools/pass_test.sh checks that.
+  Not yet done: phones updated without a wipe keep their old (blank) settings, so ur_firstboot.sh may need a one-time step.

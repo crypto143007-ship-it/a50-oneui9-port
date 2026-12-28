@@ -39,6 +39,7 @@ bash "$R/tools/sync_camera.sh" "$S" 2>&1 | tee -a $LOG || exit 1
 bash "$R/tools/sync_clock.sh" "$S" 2>&1 | tee -a $LOG || exit 1
 # Google Play Services on the location provider list (Maps, network location)
 bash "$R/tools/gms_location.sh" check 2>&1 | tee -a $LOG || exit 1
+bash "$R/tools/gms_passwords.sh" check 2>&1 | tee -a $LOG || exit 1
 # *#2263# Band Selection from the dialer
 python3 "$R/tools/keystrings_fix.py" "$S" 2>&1 | tee -a $LOG || exit 1
 # videos inside Telegram: libgui.so keeps the surface generation number

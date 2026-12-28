@@ -24,6 +24,7 @@ chk Clock lib64/libobjectcapture.arcsoft.so d5b01f88
 chk Clock lib64/libobjectcapture_jni.arcsoft.so "$(m $T/clk/libobjectcapture_jni.arcsoft.so)"
 get etc/floating_feature.xml && ! grep -q VIDEO_CONFIG_VIDEO_CLIPPING_MODE "$T/f" && echo "  OK       Clock: setting" || { echo "  !! WRONG Clock: setting"; bad=1; }
 O=system_ext/overlay/URGmsLocation/URGmsLocation.apk; chk Location $O "$(m $S/$O)"
+O=system_ext/overlay/URGmsPasswords/URGmsPasswords.apk; chk "Google passwords" $O "$(m $S/$O)"
 chk Location etc/ur_firstboot.sh "$(m $R/installer/options/ur_firstboot.sh)"
 get lib64/libgui.so && python3 $R/tools/gui_fix.py "$T/f" | grep -q "already fixed" && echo "  OK       In-app video: libgui.so" || { echo "  !! WRONG In-app video: libgui.so"; bad=1; }
 chk "Bluetooth calls" etc/ur_bt/libbluetooth_jni.so 8652560d
