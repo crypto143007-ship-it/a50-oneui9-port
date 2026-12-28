@@ -426,3 +426,4 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Bluetooth: music in Samsung Music stops after ~3 s, and Bluetooth drops on calls. Capture: tools/bt_log.sh.
 - Google Password Manager cannot be turned on. Suspect: credential provider settings from the missing stock product overlays. Check: tools/overlay_dump.sh.
 - Generative edit in Gallery: Samsung runs it on its servers with a Samsung account; PhotoEditor_AIFull is not in the build. No faking of Samsung's device checks.
+- In-app video fix PROVEN on the A50 (Dec 27, tools/gui_test.sh): ROM libgui fails with the same generation mismatch, fixed one moves the video and shows all 40 remaining frames. Applied on every build. Still to confirm in Telegram and Facebook Messenger with 2.7.1. The 32-bit lib/libgui.so is not patched (only matters for 32-bit apps).

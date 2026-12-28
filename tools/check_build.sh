@@ -25,4 +25,8 @@ chk Clock lib64/libobjectcapture_jni.arcsoft.so "$(m $T/clk/libobjectcapture_jni
 get etc/floating_feature.xml && ! grep -q VIDEO_CONFIG_VIDEO_CLIPPING_MODE "$T/f" && echo "  OK       Clock: setting" || { echo "  !! WRONG Clock: setting"; bad=1; }
 O=system_ext/overlay/URGmsLocation/URGmsLocation.apk; chk Location $O "$(m $S/$O)"
 chk Location etc/ur_firstboot.sh "$(m $R/installer/options/ur_firstboot.sh)"
+get lib64/libgui.so && python3 $R/tools/gui_fix.py "$T/f" | grep -q "already fixed" && echo "  OK       In-app video: libgui.so" || { echo "  !! WRONG In-app video: libgui.so"; bad=1; }
+python3 - "$T/fs$P" $R <<'X' 2>/dev/null && echo "  OK       Dialer codes: *#2263#" || { [ $K = ext4 ] && echo "  (dialer codes not checked on ext4)" || { echo "  !! WRONG Dialer codes"; bad=1; }; }
+import sys, runpy; r = sys.argv[2]; sys.argv = ['k', sys.argv[1], '--check']; runpy.run_path(r + '/tools/keystrings_fix.py', run_name='__main__')
+X
 [ $bad = 0 ] && echo "== ALL IN - safe to flash and test" || { echo "== NOT RIGHT - do not flash, paste this"; exit 1; }
