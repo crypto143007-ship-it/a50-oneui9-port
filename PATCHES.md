@@ -456,4 +456,5 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Google passwords won't turn on (tester report): the stock defaults for credential provider, primary provider, autofill and hybrid service live in
   product/overlay/GmsConfigOverlayCommon.apk and were blank on the A50 (tools/overlay_dump.sh). Added with tools/gms_passwords.sh (URGmsPasswords, 4 settings).
   On Gordon's phone autofill_service pointed at the passkey service instead of an autofill service; tools/pass_test.sh checks that.
-  Not yet done: phones updated without a wipe keep their old (blank) settings, so ur_firstboot.sh may need a one-time step.
+  Confirmed (Dec 28): with that value Android had no autofill service; with .autofill.service.AutofillService it shows "Service Label: Google".
+  ur_firstboot.sh repairs blank or wrong values once on phones updated without a wipe; other password apps are left alone.

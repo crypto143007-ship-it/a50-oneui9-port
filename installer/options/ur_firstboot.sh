@@ -23,6 +23,22 @@ if [ ! -f $G ]; then
        pm grant $Y android.permission.ACCESS_BACKGROUND_LOCATION ;;
   esac
 fi
+# v2.7.1: Google passwords/autofill. The stock defaults were missing, so these settings were blank, or autofill pointed at Google's
+# passkey service, which is not an autofill service (Android then runs none). Repair once, for phones updated without a wipe.
+# Phones using another password or autofill app are left alone.
+P=/data/local/tmp/.ur_gms_passwords
+if [ ! -f $P ] && pm list packages $Y 2>/dev/null | grep -qx "package:$Y"; then
+  A=$Y/.autofill.service.AutofillService; K=$Y/.auth.api.credentials.credman.service.PasswordAndPasskeyService
+  af=$(settings get secure autofill_service); cr=$(settings get secure credential_service)
+  case "$af" in
+    ""|null|credential-provider|$Y/*.credman.service.*)
+      case "$cr" in
+        ""|null) settings put secure credential_service $K; settings put secure credential_service_primary $K; settings put secure autofill_service $A ;;
+        $Y/*) settings put secure autofill_service $A ;;
+      esac ;;
+  esac
+  touch $P
+fi
 if [ "$setupwiz" = 1 ]; then
   # Samsung setup wizard chosen: leave the phone "not set up" - the wizard marks it done itself
   :
