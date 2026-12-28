@@ -7,6 +7,7 @@ su_(){ adb shell "su -c '$*'" </dev/null 2>&1 | tr -d '\r'; }
 su_ "for n in 1 \$(pidof zygote64) \$(pidof zygote); do nsenter -t \$n -m -- umount $L 2>/dev/null; done; true" >/dev/null
 adb pull $L $W/a.so >/dev/null 2>&1 || { echo "!! could not read the Bluetooth library"; exit 1; }
 python3 "$D/bt_sco_fix.py" $W/a.so $W/b.so || exit 1
+su_ "rm -f $T" >/dev/null   # left owned by root by an earlier run
 adb push $W/b.so $T >/dev/null 2>&1 || { echo "!! copy failed"; exit 1; }
 m=$(md5sum < $W/b.so | cut -c1-32)
 cat > $W/ur_bt.sh <<P
