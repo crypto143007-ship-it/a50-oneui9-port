@@ -421,3 +421,8 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - Path: ACodec::handleSetSurface (libstagefright 0xd3998) -> Surface::attachBuffer (libgui). Only OMX decoders go through ACodec, so newer Codec2 phones would not see it. Next: read Surface::attachBuffer / setGenerationNumber in libgui.
 - Facebook Messenger not captured yet; same cause is not confirmed.
 - Root cause: MediaCodec::connectToSurface sets the generation number, then disconnects and reconnects the surface; Android 17's Surface::disconnect() resets the surface's copy (+904) to 0 while the BufferQueue keeps the real one. Surface::attachBuffer then stamps 0 on the buffers. Fix: tools/gui_fix.py replaces that one store with a nop (libgui.so 0x11d1a8); the value is only read in attachBuffer. Test without root: tools/gui_test.sh.
+
+## Tester reports for 2.7.1 (Dec 27)
+- Bluetooth: music in Samsung Music stops after ~3 s, and Bluetooth drops on calls. Capture: tools/bt_log.sh.
+- Google Password Manager cannot be turned on. Suspect: credential provider settings from the missing stock product overlays. Check: tools/overlay_dump.sh.
+- Generative edit in Gallery: Samsung runs it on its servers with a Samsung account; PhotoEditor_AIFull is not in the build. No faking of Samsung's device checks.
