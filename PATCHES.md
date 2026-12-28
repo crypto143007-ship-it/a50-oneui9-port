@@ -431,3 +431,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
     command ("Req eh-SCO Settings"); the A50 chip (S620_E9610) answers status 31 within ms, 3 tries, then the call goes to the earpiece.
     The Bluetooth connection itself stayed up. Candidate fix: bluetooth.sco.disable_enhanced_connection=true. Test: tools/sco_test.sh.
   - Music: Samsung Music played 78 s over Bluetooth on the A50 without stopping; tester's 3 s stop not reproduced.
+  - sco_test.sh result: with the older command the chip accepts the link (status 0, eSCO, 60-byte packets, open for the whole call) and the
+    audio HAL switches to bt-sco-headset with all call streams started, but no sound either way. So the setting is needed but not enough.
+    Call sound goes between the Bluetooth chip and the sound processor (ABOX) through shared memory (kernel scsc_bt_module.c / abox_bt.c, unmodified).
+    Next: tools/sco_deep.sh (root) - kernel log, ABOX firmware log, voice setting, and whether the audio goes over HCI instead.

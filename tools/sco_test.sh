@@ -18,8 +18,8 @@ adb logcat -c </dev/null 2>/dev/null
 read -rp ">> Make a call, talk 20 seconds, hang up. Then press Enter: " _ </dev/tty
 sh_ dumpsys bluetooth_manager | clean > $O/btmgr.txt
 adb logcat -b main,system,crash -d -v threadtime </dev/null | clean | grep -iE "sco|hfp|HeadsetS|bta_ag|audio_hw|AS\.|APM_|hci|BluetoothHci|Fatal signal" > $O/log.txt
-echo "== call link"; grep -E -- "--(HFSCO|HFAGSCO|HFSM)-" $O/btmgr.txt | tail -25 | cut -c1-190
-L=$(grep -E -- "--HFSCO-.*(Con Comp|fail reason)" $O/btmgr.txt | tail -1)
+echo "== call link"; grep -aE -- "--(HFSCO|HFAGSCO|HFSM)-" $O/btmgr.txt | tail -25 | cut -c1-190
+L=$(grep -aE -- "--HFSCO-.*(Con Comp|fail reason)" $O/btmgr.txt | tail -1)
 echo "== last answer from the chip: ${L:-none seen}"; } 2>&1 | tee $O/result.txt
 read -rp ">> Could you hear them in the headphones? (y/n) " a </dev/tty; read -rp ">> Could they hear you? (y/n) " b </dev/tty
 echo "heard them: $a   they heard me: $b" | tee -a $O/result.txt
