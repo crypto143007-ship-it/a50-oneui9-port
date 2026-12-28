@@ -461,3 +461,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - **2.7.1 (272) tested on the A50, Dec 28** (dirty flash over 2.7.0, zip md5 2a7eecaf10916e52b8e3f8c8b017f533): Bluetooth calls both ways without root,
   music after a call, videos in Telegram and Messenger, *#2263#, Google autofill (repaired by itself), speaker, calls, Wi-Fi, camera, Chrome.
   Still open: tester's Samsung Music 3 s stop (not reproduced), Gallery generative AI, face unlock reliability.
+- Circle to Search (asked by testers): the Google app's entry point and the CONTEXTUAL_SEARCH features are on the A50, but
+  config_defaultContextualSearchPackageName is blank (stock: product/overlay/DefaultContextualSearchOverlay.apk) and the contextual_search service
+  is not running. Test: tools/cts_test.sh. No model spoofing; if Google limits it by model, it stays out.
+- SkiaVK module (debug.hwui.renderer=skiavk): measured with tools/ui_test.sh, 3.2% late frames with OpenGL and with Vulkan. Not added.
