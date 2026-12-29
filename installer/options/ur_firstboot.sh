@@ -47,6 +47,19 @@ if [ ! -f $Q ] && pm list packages $X 2>/dev/null | grep -qx "package:$X"; then
     if [ -n "$h" ] || cmd role add-role-holder $R $X >/dev/null 2>&1; then touch $Q; fi
   fi
 fi
+# v2.7.2: Bixby is no longer included. If holding the power button is set to Bixby, or to nothing yet, set it to "Digital assistant" once
+# (the same values the Settings app saves). Power off menu and any other choice are left alone.
+B=/data/local/tmp/.ur_side_key; I=function_key_config_longpress
+if [ ! -f $B ]; then
+  case "$(settings get global ${I}_selected_item)|$(settings get global ${I}_value)" in
+    *[Bb]ixby*|"null|null"|"|"|"null|"|"|null")
+      settings put global ${I}_intent '{"intentUri":"intent:#Intent;action\u003dandroid.intent.action.MAIN;category\u003dandroid.intent.category.LAUNCHER;component\u003daiAgentApp/aiAgentApp;end","type":3}'
+      settings put global ${I}_selected_item long_press_ai_agent_app
+      settings put global ${I}_value aiAgentApp/aiAgentApp
+      settings put global ${I}_type 2 ;;
+  esac
+  touch $B
+fi
 if [ "$setupwiz" = 1 ]; then
   # Samsung setup wizard chosen: leave the phone "not set up" - the wizard marks it done itself
   :

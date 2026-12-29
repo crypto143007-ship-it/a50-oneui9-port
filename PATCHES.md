@@ -537,7 +537,7 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   Open: S23 is Snapdragon (32-bit graphics and vendor libraries must be the A50's own); JNI tables of the S23's 32-bit libandroid_runtime must match the
   S26 FE framework; the 32-bit parts inside the apexes; the A50's 32-bit HALs must still run on the Android 17 libraries. First step when started: compare
   the JNI tables of the S23 32-bit and S26 FE 64-bit libraries, no flashing. Later project, after 2.7.2 and face unlock.
-- Apps dropped from 2.7.2 on (Gordon, Dec 29 2026): Gmail, Bixby, Bixby voice wake-up, Bixby interpreter, Link to Windows, Samsung English voices (only if Google's voice is in
+- Apps dropped from 2.7.2 on (Gordon, Dec 29 2026): Gmail, Bixby, Bixby voice wake-up, Bixby interpreter, Link to Windows, Samsung English voices STAY (Google's voice is not in
   the tree). tools/drop_apps.sh on each build, kept in ~/s26fe/removed/apps/. Modes & Routines and Google Calendar sync stay. Installer options updated.
   To test in 2.7.2: Modes & Routines without the Bixby apps; the power button when it is set to Bixby (new installs may default to it: set it to Digital
-  assistant then, value of function_key_config_longpress_type for that still to be read from a phone); text-to-speech; mention removals in the changelog.
+  assistant then: done once in ur_firstboot.sh, test with tools/side_test.sh); text-to-speech; mention removals in the changelog.
