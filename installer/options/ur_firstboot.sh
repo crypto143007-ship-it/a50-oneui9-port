@@ -65,7 +65,7 @@ if [ -f $C ]; then
 else
   echo "WARNING: no saved install choices (/data and /cache both empty) - keeping all apps" > /data/local/tmp/ur_firstboot.log
 fi
-echo "choices ($C): google=$google bixby=$bixby weather=$weather voice=$voice opencam=$opencam island=$island gcontacts=$gcontacts shelter=$shelter setupwiz=$setupwiz apatch=$apatch" >> $L
+echo "choices ($C): google=$google bixby=$bixby weather=$weather voice=$voice island=$island gcontacts=$gcontacts shelter=$shelter setupwiz=$setupwiz apatch=$apatch" >> $L
 rm_dir() {
   for d in "$@"; do
     for p in $(pm list packages -f | grep -F "/$d/" | sed 's/.*=//'); do
@@ -83,7 +83,6 @@ rm_dir() {
 [ "$voice" = 0 ]   && rm_dir SamsungTTSVoice_en_US_l03 SamsungTTSVoice_en_GB_f00
 for a in /system/etc/preinst/*.apk; do echo "install $a: $(pm install -r --user 0 $a 2>&1)" >> $L; done
 O=/system/etc/preinst_opt
-[ "$opencam" != 0 ] && echo "install OpenCamera: $(pm install -r --user 0 $O/OpenCamera.apk 2>&1)" >> $L
 # Google Contacts (needed for Google contact sync on this firmware); old installs/Odin: follows Google apps
 # split app (folder of base.apk + config splits) -> one install session
 install_split() {

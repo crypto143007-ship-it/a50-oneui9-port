@@ -11,7 +11,7 @@
 # What's inside (one AP_*.tar.md5, flash in Odin's AP slot):
 #   system / vendor / product  -> Samsung sparse format, lz4 (like stock firmware)
 #   boot (chosen kernel), dtb, up_param (boot logo)
-# No AROMA choices: all apps kept, OpenCamera installed, no Dynamic Island,
+# No AROMA choices: all apps kept, no Dynamic Island,
 # setup wizard skipped (ur_firstboot.sh defaults when /data/ur_choices is missing).
 # Needs an unlocked bootloader. Coming from another ROM: factory reset in recovery afterwards.
 set -e

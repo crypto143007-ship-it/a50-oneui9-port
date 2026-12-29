@@ -529,3 +529,5 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   Android 16 (SDK 36), and only swaps single 32-bit libraries. It has no step that adds 32-bit app support, so where it works it comes with the
   base firmware. That does not carry over to our S26 FE / Android 17 base. A50 is not in its device list. Lead: a Samsung phone on Android 17
   that still lists armeabi-v7a would be the parts source; Gordon's own S23 can be checked with getprop. Not taken: its Play Integrity, keybox, app hiding and spoofing mods.
+- Open Camera dropped from 2.7.2 on (Gordon, Dec 29 2026: Samsung Camera works, frees some zip space). Installer option removed; tools/drop_opencamera.sh takes it out of
+  the tree on each build (kept in ~/s26fe/removed/). Phones that already have it keep it, it is a normal app there. Not built yet.
