@@ -36,6 +36,7 @@ bash "$R/tools/sync_installer.sh" > /dev/null
 set -o pipefail; LOG=~/build_zip.log; : > $LOG   # these lines go on the screen and into the log
 bash "$R/tools/sync_camera.sh" "$S" 2>&1 | tee -a $LOG || exit 1
 bash "$R/tools/drop_opencamera.sh" "$S" 2>&1 | tee -a $LOG || exit 1
+bash "$R/tools/drop_apps.sh" "$S" 2>&1 | tee -a $LOG || exit 1
 # Adaptive Clock
 bash "$R/tools/sync_clock.sh" "$S" 2>&1 | tee -a $LOG || exit 1
 # Google Play Services on the location provider list (Maps, network location)

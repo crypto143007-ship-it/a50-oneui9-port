@@ -65,7 +65,7 @@ if [ -f $C ]; then
 else
   echo "WARNING: no saved install choices (/data and /cache both empty) - keeping all apps" > /data/local/tmp/ur_firstboot.log
 fi
-echo "choices ($C): google=$google bixby=$bixby weather=$weather voice=$voice island=$island gcontacts=$gcontacts shelter=$shelter setupwiz=$setupwiz apatch=$apatch" >> $L
+echo "choices ($C): google=$google bixby=$bixby weather=$weather island=$island gcontacts=$gcontacts shelter=$shelter setupwiz=$setupwiz apatch=$apatch" >> $L
 rm_dir() {
   for d in "$@"; do
     for p in $(pm list packages -f | grep -F "/$d/" | sed 's/.*=//'); do
@@ -74,13 +74,12 @@ rm_dir() {
   done
 }
 # per-app Google choices (AROMA); old volume-key "google" answer is the fallback
-[ "${gmail:-$google}" = 0 ]   && rm_dir Gmail2 GoogleCalendarSyncAdapter
+[ "$google" = 0 ]  && rm_dir GoogleCalendarSyncAdapter
 [ "${maps:-$google}" = 0 ]    && rm_dir Maps
 [ "${youtube:-$google}" = 0 ] && rm_dir YouTube
 [ "${photos:-$google}" = 0 ]  && rm_dir Photos
-[ "$bixby" = 0 ]   && rm_dir Bixby BixbyWakeup BixbyInterpreter Routines
+[ "$bixby" = 0 ]   && rm_dir Routines
 [ "$weather" = 0 ] && rm_dir SamsungWeather
-[ "$voice" = 0 ]   && rm_dir SamsungTTSVoice_en_US_l03 SamsungTTSVoice_en_GB_f00
 for a in /system/etc/preinst/*.apk; do echo "install $a: $(pm install -r --user 0 $a 2>&1)" >> $L; done
 O=/system/etc/preinst_opt
 # Google Contacts (needed for Google contact sync on this firmware); old installs/Odin: follows Google apps
