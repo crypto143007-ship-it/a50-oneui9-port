@@ -519,3 +519,9 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
 - Shim limits seen in the code: it also darkens pictures brighter than the target; it keeps only the last template sent, so a second face or
   "alternative look" may replace the first one instead of adding to it (not tested).
 - Next: same log in good light (tools/face_dark.sh lit) to compare; conditions of the enrollment; grain or colour in the low light picture.
+- Tester screenshot (AIDA64, an A50 on another ROM/kernel, Dec 29 2026): clock range 403-2314 MHz, schedutil with cores at 1222-1768 MHz. So 403 MHz works on
+  the A50 hardware, and schedutil there does not sit at top speed (fits our missing brackets being the fault, not schedutil itself).
+- 32-bit apps (asked by a tester; says Fresh 9 has them, not checked). The S26 FE system is 64-bit only. Our /system/lib is from Android 16 and is there for the
+  A50's 32-bit hardware services, not for apps. Apps would need a second 32-bit zygote with ART and libandroid_runtime that match the Android 17
+  framework exactly; the S26 FE dump has none and the Android 16 ones do not match. Possible source: an official One UI 9 / Android 17 firmware of a Samsung phone that
+  still runs 32-bit apps (none looked at). Only changing ro.product.cpu.abilist would make apps install as 32-bit and crash. Zip room left: about 150 MB.
