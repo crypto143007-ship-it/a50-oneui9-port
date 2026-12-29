@@ -474,3 +474,6 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   InputRune.PWM_SUPPORT_SEARCLE is "ro.com.google.cdb.spa1 equals bsxasm1" (read from framework.jar), so the feature list was not the cause (earlier guess).
   It is false on the A50, so the property is missing. tools/cts_test.sh copies the line from the stock S26 FE prop files into the test module, unchanged.
   tools/product_props.sh lists every other stock product property our ROM does not have (review each before adding; none are added by it).
+  **WORKS on the A50 (Dec 28, root module): holding Home opens Circle to Search** with the overlay and ro.com.google.cdb.spa1. It also works with
+  touch_and_hold_to_search unset and no ASSISTANT role, so nothing else is needed and the Google app does not have to be a system app
+  (the earlier "isn't available" was without the property). In every build from 2.7.2: tools/sync_circle.sh, checked by check_build.sh.
