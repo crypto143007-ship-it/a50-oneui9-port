@@ -565,3 +565,7 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   (id 17039393), blank here, set by our URAssistant overlay. So both are needed. Test: tools/google_test.sh name.
 - FIXED on the phone (Gordon, Dec 29 2026, root modules): Google app as a system app plus config_defaultAssistant. Power button opens Gemini after a restart. In every build from 2.7.2:
   tools/sync_google.sh (stock Velvet as system/app/Velvet) and tools/gms_assistant.sh, both checked by check_build.sh. Remove the test modules after 2.7.2 (tools/google_test.sh off).
+- Face unlock, good light run (Dec 29, tools/face_dark.sh lit): 1 of 3. Even the good one missed 7 pictures first; the failed ones missed all 14, then rejected, same as in the dark.
+  Picture level and face box look the same in good and bad tries. So it is borderline everywhere, not a low light fault (Gordon's own count was 5/5 earlier). Suspect: the saved face.
+  Next: delete and enroll again in normal room light, then repeat lit and dark. If no better: look at the shim's enrollment (ecarry, gain also darkens bright pictures).
+- github.com/Vothcito/android_kernel_samsung_exynos9610_a50: 5.15 port, early, no graphics/screen/camera/Wi-Fi/sound/modem drivers, last commit July 24 2026. Not usable. Same CPU minimums as ours.
