@@ -563,3 +563,5 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   Putting the setting back by hand did not make Gemini open either. Fix to test: Google app as a system app, tools/google_test.sh. Room: about 304 MB before packing, Gmail/Bixby/Link to Windows freed 517.
 - Google app as a system app alone (test module, Dec 29): SYSTEM flag yes, service still cleared. findAvailInteractor also needs the package to equal android:string/config_defaultAssistant
   (id 17039393), blank here, set by our URAssistant overlay. So both are needed. Test: tools/google_test.sh name.
+- FIXED on the phone (Gordon, Dec 29 2026, root modules): Google app as a system app plus config_defaultAssistant. Power button opens Gemini after a restart. In every build from 2.7.2:
+  tools/sync_google.sh (stock Velvet as system/app/Velvet) and tools/gms_assistant.sh, both checked by check_build.sh. Remove the test modules after 2.7.2 (tools/google_test.sh off).
