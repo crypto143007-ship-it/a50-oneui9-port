@@ -471,3 +471,6 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   refused secure setting search_all_entrypoints_enabled, readable by system apps only; the Google app is a plain user app here, on stock it is
   product/priv-app/Velvet, 304 MB). The ASSISTANT role was empty (stock config_defaultAssistant = Google is blank here too).
   Holding Home never reaches it: PhoneWindowManager only uses the Circle to Search route when InputRune.PWM_SUPPORT_SEARCLE is true; it is false here.
+  InputRune.PWM_SUPPORT_SEARCLE is "ro.com.google.cdb.spa1 equals bsxasm1" (read from framework.jar), so the feature list was not the cause (earlier guess).
+  It is false on the A50, so the property is missing. tools/cts_test.sh copies the line from the stock S26 FE prop files into the test module, unchanged.
+  tools/product_props.sh lists every other stock product property our ROM does not have (review each before adding; none are added by it).
