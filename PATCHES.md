@@ -595,3 +595,6 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
 - 14:18: Gordon reports face unlock worked during the permissive test (tools/face_se.sh), but the recording failed (nothing seen of the saving, no denials listed, unlock rounds not run), so no numbers.
   Next: tools/face_rule.sh, enforcing, shim v16 plus one live rule (allow hal_face_default tmpfs:file read write getattr map; memfd files are tmpfs). If "corrected copy used: YES" and the unlocks are good:
   rule and shim into the vendor build for 2.7.2, "add your face again" in the changelog.
+- tools/face_rule.sh (14:24, enforcing): **the rule works** (magiskpolicy --live), corrected copy used, face light 118-121 in every try. But 0 of 8 unlocks. Answers changed: many "no face" (2) and a new 8.
+  8 shows up when the background is much brighter than the face (whole 172, face 119), so that spot was probably backlit; not comparable with the earlier runs. The camera's own pictures did match today (5 of 5
+  dim, first picture), so the colour swap may be wrong for the current camera setup. To settle: tools/face_two.sh, both colour orders in one spot, both with the brightness correction.
