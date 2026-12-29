@@ -569,3 +569,6 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   Picture level and face box look the same in good and bad tries. So it is borderline everywhere, not a low light fault (Gordon's own count was 5/5 earlier). Suspect: the saved face.
   Next: delete and enroll again in normal room light, then repeat lit and dark. If no better: look at the shim's enrollment (ecarry, gain also darkens bright pictures).
 - github.com/Vothcito/android_kernel_samsung_exynos9610_a50: 5.15 port, early, no graphics/screen/camera/Wi-Fi/sound/modem drivers, last commit July 24 2026. Not usable. Same CPU minimums as ours.
+- Face unlock after adding the face again (Dec 29): 0 of 3 in good light, 14 misses each. So not the saved face.
+  Bug in our shim v14: "if (g256 > 282 || P_UV)" sends every picture through the brightness table, also bright ones, so pictures at 130-140 are darkened to 110 (x0.8; the first one x0.6)
+  while the colours are left as they are. Meant for dark pictures only. Test without flashing: tools/face_ab.sh (gain 0 for saving the face and for unlocking). Not proven to be the cause yet.

@@ -1,0 +1,37 @@
+#!/bin/bash
+# Face unlock: does it recognise you better when our code leaves the picture's brightness alone? Sets that up, you add your face again, then 5 unlocks. No root.
+#   bash tools/face_ab.sh           test with the picture left alone  (-> ~/face_ab.zip, log lines of the face service only: no pictures, no face data)
+#   bash tools/face_ab.sh undo      back to how the ROM does it (a restart also does this; add your face again afterwards)
+P=debug.ur.face; O=~/face_ab; Z=$O.zip
+[ "$(adb get-state 2>/dev/null)" = device ] || { echo "!! phone not connected (adb) - unlock it, or unplug and plug it in again"; exit 1; }
+sh_(){ adb shell "$@" </dev/null 2>/dev/null | tr -d '\r'; }; awake(){ sh_ dumpsys power | grep -q "mWakefulness=Awake"; }
+[ "$1" = undo ] && { sh_ "setprop $P.gain ''" >/dev/null; echo "back to the ROM's setting"; exit 0; }
+rm -rf $O $Z; mkdir -p $O; F='UR_faceshim|SemFace|sec_fr_Native|KeyguardFace'; get(){ adb logcat -b main,system -d -v time </dev/null | tr -d '\r' | grep -E "$F" | cut -c1-300; }
+adb logcat -G 8M </dev/null 2>/dev/null; sh_ "setprop $P.gain 0" >/dev/null; adb logcat -c </dev/null 2>/dev/null; echo "ROM $(sh_ getprop ro.ur.version)   brightening: $(sh_ getprop $P.gain) (0 = picture left alone)" | tee $O/result.txt
+read -rp ">> On the phone REMOVE your face, then ADD it again in normal room light. When it is saved, press Enter here: " _
+get > $O/enroll.txt; python3 - $O/enroll.txt <<'Y' | tee -a $O/result.txt
+import re, sys, collections
+c = collections.Counter(); p = []; m = []; reg = 0
+for l in open(sys.argv[1], errors="replace"):
+    a = re.search(r"onEnrollFrame#(\d+) ret=(-?\d+) progress=(\d+)", l); b = re.search(r"mean=(\d+) target=(\d+)", l); reg |= "registered: enrolled=0" in l
+    if a: c[int(a[2])] += 1; p.append(int(a[3]))
+    if b: m.append(int(b[1]))
+print("adding the face: saved=%s, answers %s, progress steps %s, picture %s" % ("yes" if reg else "NO - it was not added again", dict(c), sorted(set(p)), "%d-%d" % (min(m), max(m)) if m else "?"))
+Y
+for n in light dim; do
+  read -rp ">> $n: $([ $n = light ] && echo 'normal room light' || echo 'now somewhere dim (or press n to skip)'). Unlock with your PIN, press Enter, then look at the phone (5 tries, 1 minute): " a; [ "$a" = n ] && continue
+  adb logcat -c </dev/null 2>/dev/null; sleep 3; for i in 1 2 3 4 5; do awake && sh_ input keyevent 26; sleep 3; awake || sh_ input keyevent 26; sleep 6; done; get > $O/$n.txt
+  python3 - $n $O/$n.txt <<'Y' | tee -a $O/result.txt
+import re, sys
+T = []
+for l in open(sys.argv[2], errors="replace"):
+    if "UR_faceshim" not in l: continue
+    if "initTemplate uid" in l: T.append([0, 0, []])
+    a = re.search(r"onAuthFrame#\d+ ret=(-?\d+) res=(-?\d+)", l); b = re.search(r"mean=(\d+) target", l)
+    if T and a: T[-1][0] += a[1] in "34"; T[-1][1] |= a[2] == "3000"
+    if T and b: T[-1][2].append(int(b[1]))
+print("== %s: %d of %d unlocked" % (sys.argv[1], sum(t[1] for t in T), len(T)))
+for t in T: print("   %-8s misses first: %2d   picture %s" % ("UNLOCKED" if t[1] else "failed", t[0], "%d-%d" % (min(t[2]), max(t[2])) if t[2] else "?"))
+Y
+done
+python3 -c "import shutil,sys; shutil.make_archive(sys.argv[1][:-4],'zip',sys.argv[2])" $Z $O; echo "== done: ~/face_ab.zip   (keep the setting on for now: do not restart the phone)"
