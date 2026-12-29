@@ -477,3 +477,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   **WORKS on the A50 (Dec 28, root module): holding Home opens Circle to Search** with the overlay and ro.com.google.cdb.spa1. It also works with
   touch_and_hold_to_search unset and no ASSISTANT role, so nothing else is needed and the Google app does not have to be a system app
   (the earlier "isn't available" was without the property). In every build from 2.7.2: tools/sync_circle.sh, checked by check_build.sh.
+- Stock product properties reviewed (tools/product_props.sh, Dec 28). To test: persist.bluetooth.samsung.a2dp.cap (codec list) and avrcp version/features
+  with tools/codec_test.sh; ro.opa.eligible_device. Not for the A50: enable_uffd_gc and fuse.passthrough (4.14 kernel), remote_provisioning/rkp_only
+  (would break the A50's own keys), LE Audio profiles, swb, max connections and a2dp_offload.cap (other Bluetooth chip), usb.config, setupwizard.*,
+  gmsversion/clientidbase (Google's partner ids, no function for us).
