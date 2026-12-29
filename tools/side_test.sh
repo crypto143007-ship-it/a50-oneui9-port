@@ -11,4 +11,4 @@ run(){ sh_ "rm -f $T/ur_side_flag_test; sh $T/ur_side.sh; rm -f $T/ur_side_flag_
 adb push $W $T/ur_side.sh >/dev/null 2>&1; run; echo "power menu:  $(now)   $([ "$(sh_ settings get global ${I}_type)" = 1 ] && echo 'OK, left alone' || echo '!! WRONG, it was changed')"
 sh_ "settings put global ${I}_selected_item long_press_bixby; settings put global ${I}_value com.samsung.android.bixby.agent/test; settings put global ${I}_type 0"
 run; echo "from Bixby:  $(now)   $([ "$(sh_ settings get global ${I}_type)" = 2 ] && echo 'OK, switched' || echo '!! WRONG, not switched')"
-sh_ "rm -f $T/ur_side.sh"; echo ">> Now hold the power button on the phone. What opens?"
+sh_ "rm -f $T/ur_side.sh"; read -rp ">> Press Enter to restart the phone (the button reads the saved choice at startup): " _; adb reboot; echo "== When it is back on and unlocked, hold the power button. What opens?"

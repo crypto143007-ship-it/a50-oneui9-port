@@ -541,3 +541,9 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   the tree). tools/drop_apps.sh on each build, kept in ~/s26fe/removed/apps/. Modes & Routines and Google Calendar sync stay. Installer options updated.
   To test in 2.7.2: Modes & Routines without the Bixby apps; the power button when it is set to Bixby (new installs may default to it: set it to Digital
   assistant then: done once in ur_firstboot.sh, test with tools/side_test.sh); text-to-speech; mention removals in the changelog.
+- Power button switch, how it works (services.jar, KeyCustomizationInfoManager): the button uses its own stored key info (id 1104, press 4, key 26). Settings updates it directly
+  (putKeyCustomizationInfo) besides saving function_key_config_longpress_*. A saved value alone does nothing until updateGlobalSettingsIfNeeded compares the two (type 0 Bixby,
+  1 power menu, 2 assistant). Seen Dec 29: switched values, still the power menu, no reboot. Expected to follow after a reboot: to be confirmed (tools/side_test.sh).
+  With no saved type, the default is assistant if InputRune.PWM_SIDE_KEY_DIGITAL_ASSISTANT is on, otherwise Bixby. power_button_long_press is not involved.
+- Face unlock clue: Dynamic Island's log says "unlock: face accepted" at 07:55:03 on Dec 29, between the brightness 70 and 170 rounds of the low light test (setting still 70).
+  Not in our capture. Ask Gordon if the light was the same. Also seen: "require open eyes" is on.

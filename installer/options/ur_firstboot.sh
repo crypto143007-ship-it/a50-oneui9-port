@@ -49,6 +49,7 @@ if [ ! -f $Q ] && pm list packages $X 2>/dev/null | grep -qx "package:$X"; then
 fi
 # v2.7.2: Bixby is no longer included. If holding the power button is set to Bixby, or to nothing yet, set it to "Digital assistant" once
 # (the same values the Settings app saves). Power off menu and any other choice are left alone.
+# The button follows at the next start: the system compares it with function_key_config_longpress_type then.
 B=/data/local/tmp/.ur_side_key; I=function_key_config_longpress
 if [ ! -f $B ]; then
   case "$(settings get global ${I}_selected_item)|$(settings get global ${I}_value)" in
