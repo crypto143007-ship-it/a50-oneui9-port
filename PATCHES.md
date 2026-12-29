@@ -481,3 +481,6 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   with tools/codec_test.sh; ro.opa.eligible_device. Not for the A50: enable_uffd_gc and fuse.passthrough (4.14 kernel), remote_provisioning/rkp_only
   (would break the A50's own keys), LE Audio profiles, swb, max connections and a2dp_offload.cap (other Bluetooth chip), usb.config, setupwizard.*,
   gmsversion/clientidbase (Google's partner ids, no function for us).
+  codec_test.sh result (Dec 28): no change. persist.bluetooth.samsung.a2dp.cap and the samsung.avrcp lines are not in libbluetooth_jni.so, so they are not added.
+  Phone offers SBC, aptX and SSC; AAC and LDAC are not in its list although the AAC encoder code is in the library ("Disabled AAC codec"). Open question.
+  Gordon's headset ("Galaxy Buds pro") only offers SBC, so AAC/LDAC work needs a tester with a headset that has them.
