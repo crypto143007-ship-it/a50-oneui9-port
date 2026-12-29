@@ -29,6 +29,7 @@ print("adding the face: saved=%s, answers %s, pictures kept %d" % ("yes" if reg 
 if st:
     print("   took %.1f seconds from the first kept picture to the last, steps %s" % (st[-1][0] - st[0][0], " ".join(str(p) for _, p in st)[:150]))
     print("   adapter: %s" % (re.findall(r"egap=(\d+)", open(sys.argv[1], errors="replace").read()) and "v15, new" or "the ROM's"))
+    own = re.findall(r"own=([01])", open(sys.argv[1], errors="replace").read()); print("   corrected copy used: %s" % ("YES" if own and own[-1] == "1" else "NO - the engine got the camera's own picture"))
     print("   face moved: sideways %d, up/down %d, size %d-%d, picture %s" % (max(b[0] for b in box) - min(b[0] for b in box), max(b[1] for b in box) - min(b[1] for b in box), min(b[2] for b in box), max(b[2] for b in box), "%d-%d" % (min(m), max(m)) if m else "?"))
 Y
 grep -q "registered: enrolled=0" $O/enroll.txt || { echo "!! the face was not saved within 4 minutes - run this again"; exit 1; }

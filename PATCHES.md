@@ -587,3 +587,7 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   problem" notes were wrong. One failed try did have a few pictures at 131-136, so there may be more to it.
 - Shim v16: measures the light in the face box (last picture's box, a usual position for the first) and scales light and colour to 120, both for saving and unlocking (debug.ur.face.gain = target, 0 = off).
 - v16 md5 57e550cf1175b5836dee31434db2e4dc
+- v16 on the phone (13:36): light 3 of 5, dim 3 of 5, but its correction never reached the engine. **All of today's logs say own=0: the corrected copy (memfd) is not used, the engine gets the camera's own picture,
+  so the U/V colour swap that made matching work on Dec 9 (4/4 against 0/5) is not applied either.** The shim falls back silently. It worked before the switch to enforcing (about Dec 17-18), so SELinux most likely
+  denies the face service writing or mapping the memfd. That would make every "brightness/pose" result of today a side effect. To confirm: tools/face_se.sh (permissive during the test, lists the denials),
+  with the face added again. If so: add the rule to our policy, and make the shim log loudly when the copy fails.
