@@ -531,3 +531,9 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   that still lists armeabi-v7a would be the parts source; Gordon's own S23 can be checked with getprop. Not taken: its Play Integrity, keybox, app hiding and spoofing mods.
 - Open Camera dropped from 2.7.2 on (Gordon, Dec 29 2026: Samsung Camera works, frees some zip space). Installer option removed; tools/drop_opencamera.sh takes it out of
   the tree on each build (kept in ~/s26fe/removed/). Phones that already have it keep it, it is a normal app there. Not built yet.
+- 32-bit apps, source FOUND (Dec 29 2026, tools/arch32_check.sh): Gordon's S23 (SM-S911W, Android 17, One UI 9.0, S911WVLS8GZK4) runs zygote64_32 with
+  app_process32, 32-bit libart, libandroid_runtime, libhwui and boot images. /system/lib 796 files 184 MB, framework/arm 19 MB, system_ext/lib 19 MB.
+  Our tree already carries 761 Android 16 files in /system/lib, so replacing them could cost much less than 184 MB (not measured).
+  Open: S23 is Snapdragon (32-bit graphics and vendor libraries must be the A50's own); JNI tables of the S23's 32-bit libandroid_runtime must match the
+  S26 FE framework; the 32-bit parts inside the apexes; the A50's 32-bit HALs must still run on the Android 17 libraries. First step when started: compare
+  the JNI tables of the S23 32-bit and S26 FE 64-bit libraries, no flashing. Later project, after 2.7.2 and face unlock.
