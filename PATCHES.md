@@ -551,3 +551,9 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
 - Power button after a restart (Gordon, Dec 29): switched to assistant by the script, restarted, holding power opens nothing. framework.jar: InputRune.PWM_SIDE_KEY_DIGITAL_ASSISTANT is on only if
   floating feature SEC_FLOATING_FEATURE_COMMON_SUPPORT_AI_AGENT is TRUE. If off, type 2 gives no action at all at startup, while a choice made in Settings still works until then.
   Likely the cause of OMID's report. To confirm: tools/ff_check.sh (stock, build folder, phone).
+- CORRECTION: the AI_AGENT feature is TRUE in our ROM (ff_check.sh; its "stock" row probably read the wrong file). At startup the button correctly switched to the assistant
+  (power_button_long_press 103). It still opens nothing because secure voice_interaction_service is EMPTY: SystemUI then tries to start the service as an app, result -92.
+  It was set at 05:19 and 08:31, empty at 08:51 after the 08:39 restart, so something at startup clears it (role and "assistant" stay set). Fits OMID's report better than an
+  empty role. The ur_firstboot.sh role repair does not cover this: if the role is set, it skips. Test: tools/assist_boot.sh.
+- Asked by Ahmad (Dec 29): build ROM and kernel with Clang 23 / LLD / ThinLTO. The ROM is Samsung's finished system, nothing in it is compiled by us. The kernel source here
+  already uses clang, LLD, ThinLTO and -O3. S26 FE kernel source (other chip) is of no use on the A50.
