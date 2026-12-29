@@ -591,3 +591,4 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   so the U/V colour swap that made matching work on Dec 9 (4/4 against 0/5) is not applied either.** The shim falls back silently. It worked before the switch to enforcing (about Dec 17-18), so SELinux most likely
   denies the face service writing or mapping the memfd. That would make every "brightness/pose" result of today a side effect. To confirm: tools/face_se.sh (permissive during the test, lists the denials),
   with the face added again. If so: add the rule to our policy, and make the shim log loudly when the copy fails.
+- AAC/LDAC: a tester's screenshot (Dec 29 2026) shows SBC, AAC and LDAC offered with his headphones, AAC selected, a music player open. Confirms the correction above; sound quality and LDAC playback still not reported.
