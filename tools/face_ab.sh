@@ -8,16 +8,26 @@ sh_(){ adb shell "$@" </dev/null 2>/dev/null | tr -d '\r'; }; awake(){ sh_ dumps
 [ "$1" = undo ] && { sh_ "setprop $P.gain ''" >/dev/null; echo "back to the ROM's setting"; exit 0; }
 rm -rf $O $Z; mkdir -p $O; F='UR_faceshim|SemFace|sec_fr_Native|KeyguardFace'; get(){ adb logcat -b main,system -d -v time </dev/null | tr -d '\r' | grep -E "$F" | cut -c1-300; }
 adb logcat -G 8M </dev/null 2>/dev/null; sh_ "setprop $P.gain 0" >/dev/null; adb logcat -c </dev/null 2>/dev/null; echo "ROM $(sh_ getprop ro.ur.version)   brightening: $(sh_ getprop $P.gain) (0 = picture left alone)" | tee $O/result.txt
-read -rp ">> On the phone REMOVE your face, then ADD it again in normal room light. When it is saved, press Enter here: " _
-get > $O/enroll.txt; python3 - $O/enroll.txt <<'Y' | tee -a $O/result.txt
+echo ">> On the phone REMOVE your face, then ADD it again in normal room light."
+echo "   While it is adding: SLOWLY turn and tilt your head a little, left, right, up, down. Do not press anything here, I wait until it is saved (4 minutes at most)."
+adb logcat -b main,system -v time </dev/null 2>/dev/null > $O/raw.txt & L=$!; n=0; while [ $n -lt 240 ] && ! grep -q "registered: enrolled=0" $O/raw.txt; do sleep 1; n=$((n+1)); done; sleep 2; kill $L 2>/dev/null
+tr -d '\r' < $O/raw.txt | grep -E "$F" | cut -c1-300 > $O/enroll.txt; : > $O/raw.txt; python3 - $O/enroll.txt <<'Y' | tee -a $O/result.txt
 import re, sys, collections
-c = collections.Counter(); p = []; m = []; reg = 0
+c = collections.Counter(); st = []; m = []; reg = 0; box = []; T = lambda l: sum(float(x) * k for x, k in zip(l[6:18].split(":"), (3600, 60, 1)))
 for l in open(sys.argv[1], errors="replace"):
-    a = re.search(r"onEnrollFrame#(\d+) ret=(-?\d+) progress=(\d+)", l); b = re.search(r"mean=(\d+) target=(\d+)", l); reg |= "registered: enrolled=0" in l
-    if a: c[int(a[2])] += 1; p.append(int(a[3]))
+    if "initEnroll uid" in l: c.clear(); st = []; m = []; box = []; reg = 0
+    a = re.search(r"onEnrollFrame#(\d+) ret=(-?\d+) progress=(\d+).*box=\[(-?\d+) (-?\d+) (-?\d+) (-?\d+)\]", l); b = re.search(r"mean=(\d+) target", l)
+    if "registered: enrolled=0" in l: reg = 1
+    if a:
+        c[int(a[2])] += 1; x = list(map(int, a.groups()))
+        if x[1] == 0: st.append((T(l), x[2])); box.append((x[3] + x[5] // 2, x[4] + x[6] // 2, x[5]))
     if b: m.append(int(b[1]))
-print("adding the face: saved=%s, answers %s, progress steps %s, picture %s" % ("yes" if reg else "NO - it was not added again", dict(c), sorted(set(p)), "%d-%d" % (min(m), max(m)) if m else "?"))
+print("adding the face: saved=%s, answers %s, pictures kept %d" % ("yes" if reg else "NOT SEEN", dict(c), len(st)))
+if st:
+    print("   took %.1f seconds from the first kept picture to the last, steps %s" % (st[-1][0] - st[0][0], " ".join(str(p) for _, p in st)[:150]))
+    print("   face moved: sideways %d, up/down %d, size %d-%d, picture %s" % (max(b[0] for b in box) - min(b[0] for b in box), max(b[1] for b in box) - min(b[1] for b in box), min(b[2] for b in box), max(b[2] for b in box), "%d-%d" % (min(m), max(m)) if m else "?"))
 Y
+grep -q "registered: enrolled=0" $O/enroll.txt || { echo "!! the face was not saved within 4 minutes - run this again"; exit 1; }
 for n in light dim; do
   read -rp ">> $n: $([ $n = light ] && echo 'normal room light' || echo 'now somewhere dim (or press n to skip)'). Unlock with your PIN, press Enter, then look at the phone (5 tries, 1 minute): " a; [ "$a" = n ] && continue
   adb logcat -c </dev/null 2>/dev/null; sleep 3; for i in 1 2 3 4 5; do awake && sh_ input keyevent 26; sleep 3; awake || sh_ input keyevent 26; sleep 6; done; get > $O/$n.txt

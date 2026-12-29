@@ -572,3 +572,6 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
 - Face unlock after adding the face again (Dec 29): 0 of 3 in good light, 14 misses each. So not the saved face.
   Bug in our shim v14: "if (g256 > 282 || P_UV)" sends every picture through the brightness table, also bright ones, so pictures at 130-140 are darkened to 110 (x0.8; the first one x0.6)
   while the colours are left as they are. Meant for dark pictures only. Test without flashing: tools/face_ab.sh (gain 0 for saving the face and for unlocking). Not proven to be the cause yet.
+- Face unlock with brightening off for saving and unlocking (Dec 29, tools/face_ab.sh; the face was added again at 11:11, just after the recording stopped): light 1 of 5, dim 0 of 5. Darkening is NOT
+  the cause (still worth fixing). The one success matched on the first picture, the others missed 14: all or nothing, not borderline. Face position, size and picture level overlap
+  between good and bad tries. Idea to test: the saved face covers too little (one angle). face_ab.sh now records the saving and asks to move the head while adding.
