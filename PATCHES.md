@@ -484,3 +484,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   codec_test.sh result (Dec 28): no change. persist.bluetooth.samsung.a2dp.cap and the samsung.avrcp lines are not in libbluetooth_jni.so, so they are not added.
   Phone offers SBC, aptX and SSC; AAC and LDAC are not in its list although the AAC encoder code is in the library ("Disabled AAC codec"). Open question.
   Gordon's headset ("Galaxy Buds pro") only offers SBC, so AAC/LDAC work needs a tester with a headset that has them.
+  AAC, first look (Dec 28): the "Disable/skip AAC codec" places found in libbluetooth_jni.so act on one connected headset, not on the phone's own list, so they do not
+  explain why AAC and LDAC are missing from it. Not checked yet: the Bluetooth app's Java code (codec priorities; it could also be what reads
+  persist.bluetooth.samsung.a2dp.cap, only the native library was searched) and what the vendor's Bluetooth audio HAL reports
+  (log: "GetAudioConfig - ISehBluetoothAudioPort ... A2DP_SOFTWARE_ENCODING_DATAPATH failed").
