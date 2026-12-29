@@ -488,3 +488,9 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
   explain why AAC and LDAC are missing from it. Not checked yet: the Bluetooth app's Java code (codec priorities; it could also be what reads
   persist.bluetooth.samsung.a2dp.cap, only the native library was searched) and what the vendor's Bluetooth audio HAL reports
   (log: "GetAudioConfig - ISehBluetoothAudioPort ... A2DP_SOFTWARE_ENCODING_DATAPATH failed").
+
+### CORRECTION (Dec 28 2026): AAC and LDAC are NOT missing from the Bluetooth codec list
+Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list was `codecConfigOffloading` in the Bluetooth dump, i.e. codecs the sound hardware could encode itself, not the codecs the phone supports. Hardware offload is switched off here (`ro.bluetooth.a2dp_offload.supported=false`, `persist.bluetooth.a2dp_offload.disabled=true`), so that list does not limit anything.
+- `tools/aac_files.sh` on 2.7.1: Bluetooth start logs `initialized Source codec` for SSC, LDAC, AptX, AAC and SBC. App priorities: AAC 2001, aptX 3001, LDAC 5001, SSC 8001.
+- With Gordon's headset connected (log of Dec 27): `local codecs: SSC, LDAC, aptX, AAC, SBC, selectable codecs: SBC`. The headset is what limits it to SBC.
+- Not tested: actual playback over AAC or LDAC (needs headphones that offer them). Nothing to patch unless a tester shows a failure.
