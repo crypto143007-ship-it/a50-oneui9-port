@@ -97,10 +97,15 @@ static u8*  g_tmpl;         static u32 g_tmpl_len;
 static u8   g_sid[0x400];   static u32 g_sid_len;   static u64 g_auth_id;
 static int  g_a50_state;    static int g_ta_loaded; static int g_enroll_ready;
 static int  g_frames;
-static int  P_SEC, P_FMT = 0, P_ROT = -1, P_ERR1, P_GAIN = 110, P_ECARRY = 0, P_UV = 1;
+static int  P_SEC, P_FMT = 0, P_ROT = -1, P_ERR1, P_GAIN = 120, P_ECARRY = 0, P_UV = 1;
 static int  P_EGAP = 900;      // enroll: at least this many ms between two saved frames (0 = off)
 static long g_last_ok_ms;
 static long now_ms() { timespec_ t; clock_gettime(1, &t); return t.s * 1000 + t.ns / 1000000; }
+// Where the face was in the last picture (upright: x, y, w, h). Before the first answer: where faces usually are.
+static const int BOX0[4] = {110, 165, 175, 170};
+static int  g_box[4] = {110, 165, 175, 170};
+static void box_reset() { for (int i = 0; i < 4; i++) g_box[i] = BOX0[i]; }
+static void box_set(const int* b) { if (b[2] >= 60 && b[3] >= 60 && b[2] <= 480 && b[3] <= 640) for (int i = 0; i < 4; i++) g_box[i] = b[i]; }
 static int  g_gain_log;
 static int  g_prev_n;
 static char g_path[128];    static u32 g_path_len; static u32 g_uid;
@@ -136,16 +141,22 @@ static int make_frame(const A51Buf* b, A50Frame* f) {
             if (m != (u8*)-1 && m) {
                 const u8* src = m + delta;
                 unsigned long sum = 0, cnt = 0;
-                for (int y = h / 4; y < h * 3 / 4; y += 4)
-                    for (int x = w / 4; x < w * 3 / 4; x += 4) { sum += src[(size_t)y * st + x]; cnt++; }
-                int mean = cnt ? (int)(sum / cnt) : 255;
+                // light on the face itself; upright (px,py) = sensor column py, row h-1-px
+                for (int j = g_box[3] / 8; j < g_box[3] * 7 / 8; j += 4)
+                    for (int i = g_box[2] / 8; i < g_box[2] * 7 / 8; i += 4) {
+                        int c = g_box[1] + j, l = h - 1 - (g_box[0] + i);
+                        if (c >= 0 && c < w && l >= 0 && l < h) { sum += src[(size_t)l * st + c]; cnt++; }
+                    }
+                int mean = cnt ? (int)(sum / cnt) : (P_GAIN > 0 ? P_GAIN : 128);
                 int g256 = mean > 0 ? (P_GAIN * 256) / mean : 1024;
                 if (g256 > 1024) g256 = 1024;          // max 4x
                 if (g_gain_log < 6 || (g_gain_log % 25) == 0)
-                    LOGI("light: mean=%d target=%d gain=%d.%02d uv=%d", mean, P_GAIN, g256 / 256, (g256 % 256) * 100 / 256, P_UV);
+                    LOGI("light: face mean=%d target=%d gain=%d.%02d uv=%d", mean, P_GAIN, g256 / 256, (g256 % 256) * 100 / 256, P_UV);
                 g_gain_log++;
-                if (P_GAIN <= 0 || g256 < 256) g256 = 256;   // brighten only (v14 also darkened bright frames)
-                if (g256 > 282 || P_UV) {              // darker than target, or chroma swap test
+                // Measured on the A50 (Dec 29 2026): matches with the face at 107-131, only misses at 145 and brighter.
+                if (g256 < 102) g256 = 102;            // at most down to 0.4x
+                if (P_GAIN <= 0 || (g256 > 243 && g256 < 271)) g256 = 256;
+                if (g256 != 256 || P_UV) {
                     u8* img = (u8*)malloc((size_t)sz);
                     int mfd = img ? (int)syscall(279, "ur_face_gain", 0) : -1;
                     if (img && mfd >= 0) {
@@ -154,6 +165,10 @@ static int make_frame(const A51Buf* b, A50Frame* f) {
                         u8 lut[256];
                         for (int i = 0; i < 256; i++) { int v = (i * g256) >> 8; lut[i] = (u8)(v > 255 ? 255 : v); }
                         for (size_t i = 0; i < ylen; i++) img[i] = lut[img[i]];
+                        if (g256 != 256) {                // scale the colour with the light, as a shorter or longer exposure would
+                            for (int i = 0; i < 256; i++) { int v = 128 + (((i - 128) * (g256 > 512 ? 512 : g256)) >> 8); lut[i] = (u8)(v < 0 ? 0 : v > 255 ? 255 : v); }
+                            for (size_t i = ylen; i < (size_t)sz; i++) img[i] = lut[img[i]];
+                        }
                         if (P_UV) {                       // swap V/U byte order in the chroma plane
                             for (size_t i = ylen; i + 1 < (size_t)sz; i += 2) { u8 t = img[i]; img[i] = img[i + 1]; img[i + 1] = t; }
                         }
@@ -297,7 +312,7 @@ private:
     u8 mPad[0x20];
 };
 
-FaceEngine::FaceEngine() { LOGI("FaceEngine shim v15b created (A50 engine backend)"); }
+FaceEngine::FaceEngine() { LOGI("FaceEngine shim v16 created (A50 engine backend)"); }
 FaceEngine::~FaceEngine() { LOGI("FaceEngine shim destroyed"); }
 
 int FaceEngine::init() {
@@ -359,14 +374,14 @@ int FaceEngine::initEnroll(const hw_auth_token_t* hat, unsigned int uid, const c
     P_FMT = prop_int("debug.ur.face.fmt", 0);
     P_ROT = prop_int("debug.ur.face.rot", -1);
     P_ERR1 = prop_int("debug.ur.face.err1", 0);
-    P_GAIN = prop_int("debug.ur.face.gain", 110); g_gain_log = 0;
+    P_GAIN = prop_int("debug.ur.face.gain", 120); g_gain_log = 0;
     P_ECARRY = prop_int("debug.ur.face.ecarry", 0);
     P_UV = prop_int("debug.ur.face.uv", 1);
     P_EGAP = prop_int("debug.ur.face.egap", 900); g_last_ok_ms = 0;
     LOGI("initEnroll uid=%u path=%.*s blob=%u -> %d | props sec=%d fmt=%d rot=%d err1=%d ecarry=%d egap=%d",
          uid, (int)n, p, g_blob_len, r, P_SEC, P_FMT, P_ROT, P_ERR1, P_ECARRY, P_EGAP);
     g_a50_state = 0; g_tmpl_len = 0; g_frames = 0;
-    g_enroll_ready = (r == 0);
+    g_enroll_ready = (r == 0); box_reset();
     return r;
 }
 bool FaceEngine::isEnrollReady() { return g_enroll_ready != 0; }
@@ -406,6 +421,7 @@ int FaceEngine::onEnrollFrame(Vector<const BufInfo*>& frames, unsigned int, unsi
         r = sec_fr_engine_on_enroll_frame(got, f, g_tmpl, &t, &out);
         if (t) tl = t;
     } while (out.state == 3 && ++pass < 8);
+    box_set(out.coords);
     if (r == 0) face_stats(&f[0], out.coords, "E", g_frames);
     for (int k = 0; k < got; k++) if (own[k]) close(f[k].fd);
     g_a50_state = out.state;
@@ -532,12 +548,12 @@ int FaceEngine::initAuth(const u8vec& ch, unsigned int usage, const u8vec&) {
     u32 cl = (u32)(c->e - c->b);
     g_op_id = 0;
     if (cl >= 8) memcpy(&g_op_id, c->b, 8);
-    g_auth_ready = 0; g_matched = 0; g_a50_state = 0; g_frames = 0;
+    g_auth_ready = 0; g_matched = 0; g_a50_state = 0; g_frames = 0; box_reset();
     if (!g_auth_tmpl_len) { LOGE("initAuth: no template"); return -1; }
     P_SEC = prop_int("debug.ur.face.sec", 0);
     P_FMT = prop_int("debug.ur.face.fmt", 0);
     P_ROT = prop_int("debug.ur.face.rot", -1);
-    P_GAIN = prop_int("debug.ur.face.gain", 110); g_gain_log = 0;
+    P_GAIN = prop_int("debug.ur.face.gain", 120); g_gain_log = 0;
     P_UV = prop_int("debug.ur.face.uv", 1);
     int pg = prop_int("debug.ur.face.gid", -1);
     u32 cand[3] = { pg >= 0 ? (u32)pg : g_uid, g_auth_fid, 1 };
@@ -591,6 +607,7 @@ int FaceEngine::onAuthenticateFrame(Vector<const BufInfo*>& frames, unsigned int
         r = sec_fr_engine_on_authenticate_frame(got, f, &out);
         if (r != 0 || out.b == 3000 || out.b == 100) break;
     } while (out.state == 3 && ++pass < 8);
+    box_set(out.coords);
     if (g_frames < 16) face_stats(&f[0], out.coords, "A", g_frames);
     if (pass && g_frames < 40) LOGI("onAuthFrame#%d extra passes=%d", g_frames, pass);
     for (int k = 0; k < got; k++) if (own[k]) close(f[k].fd);

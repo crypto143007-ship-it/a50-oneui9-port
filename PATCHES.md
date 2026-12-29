@@ -582,3 +582,8 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
 - Shim v15 on the phone without flashing (Dec 29, 13:23; saving took 15 s, face moved sideways 36): dim 5 of 5 (0-1 misses), good light 0 of 5. Position and size overlap, so not that; dim pictures averaged
   107-128, light ones 131-164, saved ones 115-130. Not understood yet. v15b (md5 be52130d5f21665ffb1fb86398c2558c) also logs light, left/right halves and sharpness of the face area (numbers only).
   Next: tools/face_shim_test.sh, then tools/face_ab.sh again (keeps the saved face).
+- **Face unlock cause found (Dec 29, 13:32, v15b numbers)**: brightness of the face area decides. Unlocked at 107, 129, 131 (average per try); failed at 147, 148, 165, 167, 178, 190, 191. Nothing blown out.
+  The camera exposes for the whole picture, and with a dark background or the bright screen the face comes out too light. The whole picture's average (117-150) hid this, so earlier "not a brightness
+  problem" notes were wrong. One failed try did have a few pictures at 131-136, so there may be more to it.
+- Shim v16: measures the light in the face box (last picture's box, a usual position for the first) and scales light and colour to 120, both for saving and unlocking (debug.ur.face.gain = target, 0 = off).
+- v16 md5 57e550cf1175b5836dee31434db2e4dc
