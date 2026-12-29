@@ -525,3 +525,7 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   A50's 32-bit hardware services, not for apps. Apps would need a second 32-bit zygote with ART and libandroid_runtime that match the Android 17
   framework exactly; the S26 FE dump has none and the Android 16 ones do not match. Possible source: an official One UI 9 / Android 17 firmware of a Samsung phone that
   still runs 32-bit apps (none looked at). Only changing ro.product.cpu.abilist would make apps install as 32-bit and crash. Zip room left: about 150 MB.
+- UN1CA (github.com/salvogiangri/UN1CA, GPL-3.0; Gordon says Fresh is based on it; only its own source was checked, not Fresh's): starts from Galaxy S22 firmware, One UI 8 /
+  Android 16 (SDK 36), and only swaps single 32-bit libraries. It has no step that adds 32-bit app support, so where it works it comes with the
+  base firmware. That does not carry over to our S26 FE / Android 17 base. A50 is not in its device list. Lead: a Samsung phone on Android 17
+  that still lists armeabi-v7a would be the parts source; Gordon's own S23 can be checked with getprop. Not taken: its Play Integrity, keybox, app hiding and spoofing mods.
