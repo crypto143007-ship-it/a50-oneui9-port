@@ -579,3 +579,6 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   just started) was refused by the engine, not saved. So most of the template is one pose. Small sample, but points at too little variety.
 - Shim v15 (face/shim, md5 f66e929f7bb34cfa63bd1726165ff19a): at least 900 ms between two saved pictures (debug.ur.face.egap, 0 = off), and brightening never darkens. Only our own frame choice changes; the
   engine's matching and its limit of 15 pictures per try are untouched. Test without flashing: tools/face_shim_test.sh, then tools/face_ab.sh new. For the ROM: ~/cmp/v17/lib64 and a vendor build.
+- Shim v15 on the phone without flashing (Dec 29, 13:23; saving took 15 s, face moved sideways 36): dim 5 of 5 (0-1 misses), good light 0 of 5. Position and size overlap, so not that; dim pictures averaged
+  107-128, light ones 131-164, saved ones 115-130. Not understood yet. v15b (md5 be52130d5f21665ffb1fb86398c2558c) also logs light, left/right halves and sharpness of the face area (numbers only).
+  Next: tools/face_shim_test.sh, then tools/face_ab.sh again (keeps the saved face).

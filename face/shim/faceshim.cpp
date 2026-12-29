@@ -202,6 +202,34 @@ static int make_frame(const A51Buf* b, A50Frame* f) {
     return 0;
 }
 
+// Light and sharpness on the face itself (numbers for the log only). The box is in the upright picture (w,h swapped);
+// "a"/"b" are the two possible ways the sensor picture can be turned, the one with the face is the sharper one.
+static void face_stats(const A50Frame* f, const int* box, const char* what, int no) {
+    int W = f->width, H = f->height, st = f->stride, bw = box[2], bh = box[3];
+    if (f->is_secure || f->fd < 0 || bw < 40 || bh < 40) return;
+    long pg = f->offset & ~4095L, delta = f->offset - pg; size_t len = (size_t)st * H + delta;
+    u8* m = (u8*)mmap(0, len, 1, 1, f->fd, pg);
+    if (m == (u8*)-1 || !m) return;
+    const u8* y = m + delta; long all = 0, na = 0;
+    for (int r = 0; r < H; r += 8) for (int c = 0; c < W; c += 8) { all += y[(size_t)r * st + c]; na++; }
+    int o[2][5];
+    for (int k = 0; k < 2; k++) {
+        long sum[2] = {0, 0}, n[2] = {0, 0}, lap = 0, nl = 0, hot = 0;
+        for (int j = bh / 8; j < bh * 7 / 8; j += 2) for (int i = bw / 8; i < bw * 7 / 8; i += 2) {
+            int px = box[0] + i, py = box[1] + j, c = k ? py : W - 1 - py, l = k ? H - 1 - px : px;
+            if (c < 1 || l < 1 || c >= W - 1 || l >= H - 1) continue;
+            const u8* q = y + (size_t)l * st + c; int v = *q, d = 4 * v - q[-1] - q[1] - q[-st] - q[st], hf = i >= bw / 2;
+            sum[hf] += v; n[hf]++; lap += d < 0 ? -d : d; nl++; if (v > 245) hot++;
+        }
+        long t = n[0] + n[1]; if (!t) t = 1;
+        o[k][0] = (int)((sum[0] + sum[1]) / t); o[k][1] = n[0] ? (int)(sum[0] / n[0]) : 0; o[k][2] = n[1] ? (int)(sum[1] / n[1]) : 0;
+        o[k][3] = (int)(lap * 10 / t); o[k][4] = (int)(hot * 100 / t);
+    }
+    munmap(m, len);
+    LOGI("face#%s%d whole=%d a: light=%d halves=%d/%d sharp=%d hot=%d b: light=%d halves=%d/%d sharp=%d hot=%d", what, no, (int)(all / (na ? na : 1)),
+         o[0][0], o[0][1], o[0][2], o[0][3], o[0][4], o[1][0], o[1][1], o[1][2], o[1][3], o[1][4]);
+}
+
 struct hw_auth_token_t;
 struct sec_fr_generated_challenge;
 namespace std { inline namespace __1 {
@@ -269,7 +297,7 @@ private:
     u8 mPad[0x20];
 };
 
-FaceEngine::FaceEngine() { LOGI("FaceEngine shim v15 created (A50 engine backend)"); }
+FaceEngine::FaceEngine() { LOGI("FaceEngine shim v15b created (A50 engine backend)"); }
 FaceEngine::~FaceEngine() { LOGI("FaceEngine shim destroyed"); }
 
 int FaceEngine::init() {
@@ -378,6 +406,7 @@ int FaceEngine::onEnrollFrame(Vector<const BufInfo*>& frames, unsigned int, unsi
         r = sec_fr_engine_on_enroll_frame(got, f, g_tmpl, &t, &out);
         if (t) tl = t;
     } while (out.state == 3 && ++pass < 8);
+    if (r == 0) face_stats(&f[0], out.coords, "E", g_frames);
     for (int k = 0; k < got; k++) if (own[k]) close(f[k].fd);
     g_a50_state = out.state;
     if (tl) g_tmpl_len = tl;
@@ -562,6 +591,7 @@ int FaceEngine::onAuthenticateFrame(Vector<const BufInfo*>& frames, unsigned int
         r = sec_fr_engine_on_authenticate_frame(got, f, &out);
         if (r != 0 || out.b == 3000 || out.b == 100) break;
     } while (out.state == 3 && ++pass < 8);
+    if (g_frames < 16) face_stats(&f[0], out.coords, "A", g_frames);
     if (pass && g_frames < 40) LOGI("onAuthFrame#%d extra passes=%d", g_frames, pass);
     for (int k = 0; k < got; k++) if (own[k]) close(f[k].fd);
     g_a50_state = out.state;
