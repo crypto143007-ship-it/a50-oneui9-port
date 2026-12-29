@@ -25,6 +25,7 @@ chk Clock lib64/libobjectcapture_jni.arcsoft.so "$(m $T/clk/libobjectcapture_jni
 get etc/floating_feature.xml && ! grep -q VIDEO_CONFIG_VIDEO_CLIPPING_MODE "$T/f" && echo "  OK       Clock: setting" || { echo "  !! WRONG Clock: setting"; bad=1; }
 O=system_ext/overlay/URGmsLocation/URGmsLocation.apk; chk Location $O "$(m $S/$O)"
 O=system_ext/overlay/URGmsPasswords/URGmsPasswords.apk; chk "Google passwords" $O "$(m $S/$O)"
+O=system_ext/overlay/URAssistant/URAssistant.apk; chk "Google Assistant" $O "$(m $S/$O)"
 O=system_ext/overlay/URCircleSearch/URCircleSearch.apk; chk "Circle to Search" $O "$(m $S/$O)"
 get build.prop && grep -q "^ro.com.google.cdb.spa1=." "$T/f" && echo "  OK       Circle to Search: Home button" || { echo "  !! MISSING Circle to Search: Home button"; bad=1; }
 chk Location etc/ur_firstboot.sh "$(m $R/installer/options/ur_firstboot.sh)"

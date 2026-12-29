@@ -494,3 +494,10 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
 - `tools/aac_files.sh` on 2.7.1: Bluetooth start logs `initialized Source codec` for SSC, LDAC, AptX, AAC and SBC. App priorities: AAC 2001, aptX 3001, LDAC 5001, SSC 8001.
 - With Gordon's headset connected (log of Dec 27): `local codecs: SSC, LDAC, aptX, AAC, SBC, selectable codecs: SBC`. The headset is what limits it to SBC.
 - Not tested: actual playback over AAC or LDAC (needs headphones that offer them). Nothing to patch unless a tester shows a failure.
+
+### Power button "Digital assistant" does nothing (tester OMID on 2.7, Dec 29 2026) - for 2.7.2
+- On Gordon's 2.7.1, with the ASSISTANT role set to the Google app (set by us during the Circle to Search tests) and Side button > Press and hold > Digital assistant,
+  Gemini opens. So the ROM code works; likely cause on testers' phones is an empty role (config_defaultAssistant is blank, stock sets Google). Not yet confirmed by OMID.
+- Added: tools/gms_assistant.sh (overlay URAssistant, checked by build_zip.sh and check_build.sh) and a one-time repair in ur_firstboot.sh that waits
+  until the Google app is installed and leaves any chosen assistant alone. Repair logic tested with stand-in commands only, not on a phone yet.
+- CPU governor: kernel default is energy_adaptive on both clusters; schedutil is built in. OMID prefers schedutil; to be measured before any change.

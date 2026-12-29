@@ -39,6 +39,14 @@ if [ ! -f $P ] && pm list packages $Y 2>/dev/null | grep -qx "package:$Y"; then
   esac
   touch $P
 fi
+# v2.7.2: no default digital assistant was set. Android fills this in at first setup only, so do it once for phones updated without a
+# wipe, as soon as the Google app is installed. Any assistant already chosen is left alone.
+Q=/data/local/tmp/.ur_assistant; X=com.google.android.googlequicksearchbox; R=android.app.role.ASSISTANT
+if [ ! -f $Q ] && pm list packages $X 2>/dev/null | grep -qx "package:$X"; then
+  if h=$(cmd role get-role-holders $R 2>/dev/null); then
+    if [ -n "$h" ] || cmd role add-role-holder $R $X >/dev/null 2>&1; then touch $Q; fi
+  fi
+fi
 if [ "$setupwiz" = 1 ]; then
   # Samsung setup wizard chosen: leave the phone "not set up" - the wizard marks it done itself
   :
