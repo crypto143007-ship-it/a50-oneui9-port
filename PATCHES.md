@@ -561,3 +561,5 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   recognition service is not accepted it looks for an assistant itself, and findAvailInteractor skips every app without FLAG_SYSTEM. The Google app is a normal app here (stock:
   product/priv-app/Velvet), so nothing is found and null is saved. Why the recognition service (com.google.android.as) is not accepted is not known.
   Putting the setting back by hand did not make Gemini open either. Fix to test: Google app as a system app, tools/google_test.sh. Room: about 304 MB before packing, Gmail/Bixby/Link to Windows freed 517.
+- Google app as a system app alone (test module, Dec 29): SYSTEM flag yes, service still cleared. findAvailInteractor also needs the package to equal android:string/config_defaultAssistant
+  (id 17039393), blank here, set by our URAssistant overlay. So both are needed. Test: tools/google_test.sh name.
