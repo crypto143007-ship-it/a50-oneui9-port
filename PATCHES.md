@@ -547,3 +547,4 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   With no saved type, the default is assistant if InputRune.PWM_SIDE_KEY_DIGITAL_ASSISTANT is on, otherwise Bixby. power_button_long_press is not involved.
 - Face unlock clue: Dynamic Island's log says "unlock: face accepted" at 07:55:03 on Dec 29, between the brightness 70 and 170 rounds of the low light test (setting still 70).
   Not in our capture. Ask Gordon if the light was the same. Also seen: "require open eyes" is on.
+- DeX (reported Dec 29 2026, confirmed by Gordon): wireless DeX runs but the quick panel does not open there. Log test: tools/dex_log.sh. Not looked into yet.
