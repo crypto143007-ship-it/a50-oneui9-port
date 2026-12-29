@@ -505,3 +505,8 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   Fits OMID's screenshot (his phone, on schedutil per his report): big cores 2:22:50 at 2314 MHz of 2:42:41 awake = 88%. That is why touch feels faster.
   energy_adaptive (our default) uses the correct formula. Fix: kernel_notes/schedutil_brackets.patch, not built or tested. After the fix schedutil will
   be slower than what OMID feels now. Idea: get the touch response by tuning energy_adaptive. tools/gov_time.sh shows time at each speed since boot.
+- Lower minimum CPU speeds (asked by Amind, Dec 29 2026: 403 MHz small, 936 MHz big; now 702 and 1040). The limit is the kernel's device tree
+  (exynos9610.dts, cpufreq_domain0/1 min-freq): lower speeds are marked invalid, so no app or script can go below it. Sister phones' tables (a80, m30s)
+  list 598/403 and 936, so the speeds exist for this chip family; not confirmed on the A50. Needs a kernel build, new rows in the dm-constraints
+  (memory speed) tables, and a check of the voltage at each speed: no lower voltage means little saving. No effect in deep sleep. Not decided:
+  compare with Samsung's stock A50 device tree first, then measure on a test kernel.
