@@ -510,3 +510,12 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   list 598/403 and 936, so the speeds exist for this chip family; not confirmed on the A50. Needs a kernel build, new rows in the dm-constraints
   (memory speed) tables, and a check of the voltage at each speed: no lower voltage means little saving. No effect in deep sleep. Not decided:
   compare with Samsung's stock A50 device tree first, then measure on a test kernel.
+
+### Face unlock in low light (Dec 29 2026, Gordon's A50, 2.7.1)
+- Good light 5/5 (his count). Low light 0/10 (tools/face_dark.sh), the same with picture brightness 110 (default), off, 70 and 170.
+- Not a dark picture: camera auto exposure keeps the average at 117-143 of 255. The engine finds the face in every frame, then answers "miss" 14 times
+  and "rejected" on the 15th, about 2 s after the start. So detection works and matching does not. The brightening in our shim is not the cause.
+- Screen brightening: SemFaceBrightManager goes to 120 and is only "ready to set max" about 0.6 s before the attempt ends.
+- Shim limits seen in the code: it also darkens pictures brighter than the target; it keeps only the last template sent, so a second face or
+  "alternative look" may replace the first one instead of adding to it (not tested).
+- Next: same log in good light (tools/face_dark.sh lit) to compare; conditions of the enrollment; grain or colour in the low light picture.
