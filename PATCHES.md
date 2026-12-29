@@ -557,3 +557,7 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   empty role. The ur_firstboot.sh role repair does not cover this: if the role is set, it skips. Test: tools/assist_boot.sh.
 - Asked by Ahmad (Dec 29): build ROM and kernel with Clang 23 / LLD / ThinLTO. The ROM is Samsung's finished system, nothing in it is compiled by us. The kernel source here
   already uses clang, LLD, ThinLTO and -O3. S26 FE kernel source (other chip) is of no use on the A50.
+- ROOT CAUSE found (tools/assist_boot.sh, services.jar): VoiceInteractionManagerService.initForUser clears voice_interaction_service when the user starts (09:00:38.742). If the saved
+  recognition service is not accepted it looks for an assistant itself, and findAvailInteractor skips every app without FLAG_SYSTEM. The Google app is a normal app here (stock:
+  product/priv-app/Velvet), so nothing is found and null is saved. Why the recognition service (com.google.android.as) is not accepted is not known.
+  Putting the setting back by hand did not make Gemini open either. Fix to test: Google app as a system app, tools/google_test.sh. Room: about 304 MB before packing, Gmail/Bixby/Link to Windows freed 517.
