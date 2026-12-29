@@ -1,0 +1,10 @@
+schedutil: fix the frequency formula (not applied or tested yet)
+
+"freq + (freq >> 2) * util / max" always gives at least policy->max, so the governor asks for top speed at any load.
+The comment above the function gives the intended formula: 1.25 * max_freq * util / max.
+
+--- a/kernel/sched/cpufreq_schedutil.c
++++ b/kernel/sched/cpufreq_schedutil.c
+@@ get_next_freq()
+-	freq = freq + (freq >> 2) * util / max;
++	freq = (freq + (freq >> 2)) * util / max;

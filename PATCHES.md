@@ -501,3 +501,7 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
 - Added: tools/gms_assistant.sh (overlay URAssistant, checked by build_zip.sh and check_build.sh) and a one-time repair in ur_firstboot.sh that waits
   until the Google app is installed and leaves any chosen assistant alone. Repair logic tested with stand-in commands only, not on a phone yet.
 - CPU governor: kernel default is energy_adaptive on both clusters; schedutil is built in. OMID prefers schedutil; to be measured before any change.
+- **schedutil in Ultimate Kernel is broken, do not make it the default (Dec 29 2026).** get_next_freq() lacks brackets, so it asks for top speed at any load.
+  Fits OMID's screenshot (his phone, on schedutil per his report): big cores 2:22:50 at 2314 MHz of 2:42:41 awake = 88%. That is why touch feels faster.
+  energy_adaptive (our default) uses the correct formula. Fix: kernel_notes/schedutil_brackets.patch, not built or tested. After the fix schedutil will
+  be slower than what OMID feels now. Idea: get the touch response by tuning energy_adaptive. tools/gov_time.sh shows time at each speed since boot.
