@@ -575,3 +575,7 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
 - Face unlock with brightening off for saving and unlocking (Dec 29, tools/face_ab.sh; the face was added again at 11:11, just after the recording stopped): light 1 of 5, dim 0 of 5. Darkening is NOT
   the cause (still worth fixing). The one success matched on the first picture, the others missed 14: all or nothing, not borderline. Face position, size and picture level overlap
   between good and bad tries. Idea to test: the saved face covers too little (one angle). face_ab.sh now records the saving and asks to move the head while adding.
+- Face added with head movement (Dec 29, 12:33): light 2 of 5, dim 2 of 5 (dim was 0 of 18 before). Saving log: 12 pictures kept in 5.8 s, 70% within 3 s, face moved about 20 pixels. A mean 7 picture (camera
+  just started) was refused by the engine, not saved. So most of the template is one pose. Small sample, but points at too little variety.
+- Shim v15 (face/shim, md5 f66e929f7bb34cfa63bd1726165ff19a): at least 900 ms between two saved pictures (debug.ur.face.egap, 0 = off), and brightening never darkens. Only our own frame choice changes; the
+  engine's matching and its limit of 15 pictures per try are untouched. Test without flashing: tools/face_shim_test.sh, then tools/face_ab.sh new. For the ROM: ~/cmp/v17/lib64 and a vendor build.

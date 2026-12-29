@@ -10,3 +10,4 @@ int __system_property_get(const char*n,char*v){return 0;}
 int atoi(const char*s){return 0;}
 void*mmap(void*a,unsigned long l,int p,int f,int d,long o){return 0;}
 int munmap(void*a,unsigned long l){return 0;}
+int clock_gettime(int c,void*t){return 0;}

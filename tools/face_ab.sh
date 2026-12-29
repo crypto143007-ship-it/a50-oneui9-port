@@ -1,13 +1,14 @@
 #!/bin/bash
 # Face unlock: does it recognise you better when our code leaves the picture's brightness alone? Sets that up, you add your face again, then 5 unlocks. No root.
 #   bash tools/face_ab.sh           test with the picture left alone  (-> ~/face_ab.zip, log lines of the face service only: no pictures, no face data)
+#   bash tools/face_ab.sh new       same test with the normal settings (use after tools/face_shim_test.sh)
 #   bash tools/face_ab.sh undo      back to how the ROM does it (a restart also does this; add your face again afterwards)
 P=debug.ur.face; O=~/face_ab; Z=$O.zip
 [ "$(adb get-state 2>/dev/null)" = device ] || { echo "!! phone not connected (adb) - unlock it, or unplug and plug it in again"; exit 1; }
 sh_(){ adb shell "$@" </dev/null 2>/dev/null | tr -d '\r'; }; awake(){ sh_ dumpsys power | grep -q "mWakefulness=Awake"; }
 [ "$1" = undo ] && { sh_ "setprop $P.gain ''" >/dev/null; echo "back to the ROM's setting"; exit 0; }
 rm -rf $O $Z; mkdir -p $O; F='UR_faceshim|SemFace|sec_fr_Native|KeyguardFace'; get(){ adb logcat -b main,system -d -v time </dev/null | tr -d '\r' | grep -E "$F" | cut -c1-300; }
-adb logcat -G 8M </dev/null 2>/dev/null; sh_ "setprop $P.gain 0" >/dev/null; adb logcat -c </dev/null 2>/dev/null; echo "ROM $(sh_ getprop ro.ur.version)   brightening: $(sh_ getprop $P.gain) (0 = picture left alone)" | tee $O/result.txt
+adb logcat -G 8M </dev/null 2>/dev/null; g=0; [ "$1" = new ] && g=""; sh_ "setprop $P.gain '$g'" >/dev/null; adb logcat -c </dev/null 2>/dev/null; echo "ROM $(sh_ getprop ro.ur.version)   $([ -n "$g" ] && echo "picture left alone" || echo "normal settings")" | tee $O/result.txt
 echo ">> On the phone REMOVE your face, then ADD it again in normal room light."
 echo "   While it is adding: SLOWLY turn and tilt your head a little, left, right, up, down. Do not press anything here, I wait until it is saved (4 minutes at most)."
 adb logcat -b main,system -v time </dev/null 2>/dev/null > $O/raw.txt & L=$!; n=0; while [ $n -lt 240 ] && ! grep -q "registered: enrolled=0" $O/raw.txt; do sleep 1; n=$((n+1)); done; sleep 2; kill $L 2>/dev/null
@@ -25,6 +26,7 @@ for l in open(sys.argv[1], errors="replace"):
 print("adding the face: saved=%s, answers %s, pictures kept %d" % ("yes" if reg else "NOT SEEN", dict(c), len(st)))
 if st:
     print("   took %.1f seconds from the first kept picture to the last, steps %s" % (st[-1][0] - st[0][0], " ".join(str(p) for _, p in st)[:150]))
+    print("   adapter: %s" % (re.findall(r"egap=(\d+)", open(sys.argv[1], errors="replace").read()) and "v15, new" or "the ROM's"))
     print("   face moved: sideways %d, up/down %d, size %d-%d, picture %s" % (max(b[0] for b in box) - min(b[0] for b in box), max(b[1] for b in box) - min(b[1] for b in box), min(b[2] for b in box), max(b[2] for b in box), "%d-%d" % (min(m), max(m)) if m else "?"))
 Y
 grep -q "registered: enrolled=0" $O/enroll.txt || { echo "!! the face was not saved within 4 minutes - run this again"; exit 1; }

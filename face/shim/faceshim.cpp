@@ -25,6 +25,8 @@ void free(void*);
 size_t strlen(const char*);
 int __system_property_get(const char*, char*);
 int atoi(const char*);
+struct timespec_ { long s, ns; };
+int clock_gettime(int, timespec_*);
 void* mmap(void*, size_t, int, int, int, long);
 int munmap(void*, size_t);
 
@@ -96,6 +98,9 @@ static u8   g_sid[0x400];   static u32 g_sid_len;   static u64 g_auth_id;
 static int  g_a50_state;    static int g_ta_loaded; static int g_enroll_ready;
 static int  g_frames;
 static int  P_SEC, P_FMT = 0, P_ROT = -1, P_ERR1, P_GAIN = 110, P_ECARRY = 0, P_UV = 1;
+static int  P_EGAP = 900;      // enroll: at least this many ms between two saved frames (0 = off)
+static long g_last_ok_ms;
+static long now_ms() { timespec_ t; clock_gettime(1, &t); return t.s * 1000 + t.ns / 1000000; }
 static int  g_gain_log;
 static int  g_prev_n;
 static char g_path[128];    static u32 g_path_len; static u32 g_uid;
@@ -139,7 +144,7 @@ static int make_frame(const A51Buf* b, A50Frame* f) {
                 if (g_gain_log < 6 || (g_gain_log % 25) == 0)
                     LOGI("light: mean=%d target=%d gain=%d.%02d uv=%d", mean, P_GAIN, g256 / 256, (g256 % 256) * 100 / 256, P_UV);
                 g_gain_log++;
-                if (P_GAIN <= 0) g256 = 256;
+                if (P_GAIN <= 0 || g256 < 256) g256 = 256;   // brighten only (v14 also darkened bright frames)
                 if (g256 > 282 || P_UV) {              // darker than target, or chroma swap test
                     u8* img = (u8*)malloc((size_t)sz);
                     int mfd = img ? (int)syscall(279, "ur_face_gain", 0) : -1;
@@ -264,7 +269,7 @@ private:
     u8 mPad[0x20];
 };
 
-FaceEngine::FaceEngine() { LOGI("FaceEngine shim v14 created (A50 engine backend)"); }
+FaceEngine::FaceEngine() { LOGI("FaceEngine shim v15 created (A50 engine backend)"); }
 FaceEngine::~FaceEngine() { LOGI("FaceEngine shim destroyed"); }
 
 int FaceEngine::init() {
@@ -329,8 +334,9 @@ int FaceEngine::initEnroll(const hw_auth_token_t* hat, unsigned int uid, const c
     P_GAIN = prop_int("debug.ur.face.gain", 110); g_gain_log = 0;
     P_ECARRY = prop_int("debug.ur.face.ecarry", 0);
     P_UV = prop_int("debug.ur.face.uv", 1);
-    LOGI("initEnroll uid=%u path=%.*s blob=%u -> %d | props sec=%d fmt=%d rot=%d err1=%d ecarry=%d",
-         uid, (int)n, p, g_blob_len, r, P_SEC, P_FMT, P_ROT, P_ERR1, P_ECARRY);
+    P_EGAP = prop_int("debug.ur.face.egap", 900); g_last_ok_ms = 0;
+    LOGI("initEnroll uid=%u path=%.*s blob=%u -> %d | props sec=%d fmt=%d rot=%d err1=%d ecarry=%d egap=%d",
+         uid, (int)n, p, g_blob_len, r, P_SEC, P_FMT, P_ROT, P_ERR1, P_ECARRY, P_EGAP);
     g_a50_state = 0; g_tmpl_len = 0; g_frames = 0;
     g_enroll_ready = (r == 0);
     return r;
@@ -352,6 +358,10 @@ int FaceEngine::onEnrollFrame(Vector<const BufInfo*>& frames, unsigned int, unsi
     }
     st = 0; aux = 0; progress = 0; acquired = 0;
     if (!got) return -2;
+    if (P_EGAP > 0 && g_last_ok_ms && now_ms() - g_last_ok_ms < P_EGAP) {
+        for (int k = 0; k < got; k++) if (own[k]) close(f[k].fd);
+        return 0;                        // same as a skipped frame (engine ret 1)
+    }
     if (g_frames < 2)
         LOGI("a50frame fd=%d %dx%d stride=%d slice=%d rot=%d fmt=%d size=%d off=%d sec=%d own=%d",
              f[0].fd, f[0].width, f[0].height, f[0].stride, f[0].slice, f[0].rotation, f[0].format,
@@ -371,6 +381,7 @@ int FaceEngine::onEnrollFrame(Vector<const BufInfo*>& frames, unsigned int, unsi
     for (int k = 0; k < got; k++) if (own[k]) close(f[k].fd);
     g_a50_state = out.state;
     if (tl) g_tmpl_len = tl;
+    if (r == 0) g_last_ok_ms = now_ms();
     if (g_frames < 60 || r == 0 || out.progress == 100)
         LOGI("onEnrollFrame#%d ret=%d progress=%d state=%d tmpl=%u ab=%d,%d box=[%d %d %d %d] img=%dx%d rot=%d",
              g_frames, r, out.progress, out.state, tl, out.a, out.b,
