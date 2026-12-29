@@ -592,3 +592,6 @@ Earlier notes saying the phone lists only SBC, aptX and SSC are wrong. That list
   denies the face service writing or mapping the memfd. That would make every "brightness/pose" result of today a side effect. To confirm: tools/face_se.sh (permissive during the test, lists the denials),
   with the face added again. If so: add the rule to our policy, and make the shim log loudly when the copy fails.
 - AAC/LDAC: a tester's screenshot (Dec 29 2026) shows SBC, AAC and LDAC offered with his headphones, AAC selected, a music player open. Confirms the correction above; sound quality and LDAC playback still not reported.
+- 14:18: Gordon reports face unlock worked during the permissive test (tools/face_se.sh), but the recording failed (nothing seen of the saving, no denials listed, unlock rounds not run), so no numbers.
+  Next: tools/face_rule.sh, enforcing, shim v16 plus one live rule (allow hal_face_default tmpfs:file read write getattr map; memfd files are tmpfs). If "corrected copy used: YES" and the unlocks are good:
+  rule and shim into the vendor build for 2.7.2, "add your face again" in the changelog.

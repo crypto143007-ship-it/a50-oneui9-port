@@ -12,8 +12,12 @@ rm -rf $O $Z; mkdir -p $O; F='UR_faceshim|SemFace|sec_fr_Native|KeyguardFace'; g
 adb logcat -G 8M </dev/null 2>/dev/null; g=0; [ "$1" = new -o "$1" = again ] && g=""; sh_ "setprop $P.gain '$g'" >/dev/null; adb logcat -c </dev/null 2>/dev/null; echo "ROM $(sh_ getprop ro.ur.version)   $([ -n "$g" ] && echo "picture left alone" || echo "normal settings")" | tee $O/result.txt
 if [ "$1" != again ]; then
 echo ">> On the phone REMOVE your face, then ADD it again in normal room light."
-echo "   While it is adding: SLOWLY turn and tilt your head a little, left, right, up, down. Do not press anything here, I wait until it is saved (4 minutes at most)."
-adb logcat -b main,system -v time </dev/null 2>/dev/null > $O/raw.txt & L=$!; n=0; while [ $n -lt 240 ] && ! grep -q "registered: enrolled=0" $O/raw.txt; do sleep 1; n=$((n+1)); done; sleep 2; kill $L 2>/dev/null
+echo "   While it is adding: SLOWLY turn and tilt your head a little, left, right, up, down. Do not press anything here, I wait until it is saved (5 minutes at most)."
+sh_ svc power stayon usb >/dev/null; : > $O/raw.txt; L=; n=0; st=0   # the screen stays on while plugged in; start the recording again if the cable drops out
+while [ $n -lt 300 ] && ! grep -q "registered: enrolled=0" $O/raw.txt; do
+  [ -n "$L" ] && kill -0 $L 2>/dev/null || { [ $n -gt 0 ] && echo "   (lost the phone for a moment, reconnecting)"; adb wait-for-device; adb logcat -b main,system -v time </dev/null 2>/dev/null >> $O/raw.txt & L=$!; }
+  [ $st = 0 ] && grep -q "initEnroll uid" $O/raw.txt && { st=1; echo "   adding has started..."; }
+  sleep 1; n=$((n+1)); done; sleep 2; kill $L 2>/dev/null; sh_ svc power stayon false >/dev/null
 tr -d '\r' < $O/raw.txt | grep -E "$F" | cut -c1-300 > $O/enroll.txt; : > $O/raw.txt; python3 - $O/enroll.txt <<'Y' | tee -a $O/result.txt
 import re, sys, collections
 c = collections.Counter(); st = []; m = []; reg = 0; box = []; T = lambda l: sum(float(x) * k for x, k in zip(l[6:18].split(":"), (3600, 60, 1)))
@@ -32,7 +36,7 @@ if st:
     own = re.findall(r"own=([01])", open(sys.argv[1], errors="replace").read()); print("   corrected copy used: %s" % ("YES" if own and own[-1] == "1" else "NO - the engine got the camera's own picture"))
     print("   face moved: sideways %d, up/down %d, size %d-%d, picture %s" % (max(b[0] for b in box) - min(b[0] for b in box), max(b[1] for b in box) - min(b[1] for b in box), min(b[2] for b in box), max(b[2] for b in box), "%d-%d" % (min(m), max(m)) if m else "?"))
 Y
-grep -q "registered: enrolled=0" $O/enroll.txt || { echo "!! the face was not saved within 4 minutes - run this again"; exit 1; }
+grep -q "registered: enrolled=0" $O/enroll.txt || { echo "!! the face was not saved within 5 minutes - run this again"; exit 1; }
 fi
 for n in light dim; do
   read -rp ">> $n: $([ $n = light ] && echo 'normal room light' || echo 'now somewhere dim (or press n to skip)'). Unlock with your PIN, press Enter, then look at the phone (5 tries, 1 minute): " a; [ "$a" = n ] && continue
