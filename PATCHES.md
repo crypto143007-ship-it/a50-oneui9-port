@@ -467,3 +467,7 @@ Re-apply on a fresh sys17 with `bash config/v2.6.1/apply_v2.6.1.sh` (details in 
 - SkiaVK module (debug.hwui.renderer=skiavk): measured with tools/ui_test.sh, 3.2% late frames with OpenGL and with Vulkan. Not added.
   First test used a fabricated overlay: accepted live, but gone after the reboot, so the service had no chance to start (says nothing about Google's side).
   Second test: a real static overlay (tools/gms_circle.sh, URCircleSearch) as a root module, tools/cts_test.sh on. Not part of the build checks until it works.
+  With the static overlay the contextual_search service runs. Opened directly, the Google app answers "isn't available" (its check fails; in the log it is
+  refused secure setting search_all_entrypoints_enabled, readable by system apps only; the Google app is a plain user app here, on stock it is
+  product/priv-app/Velvet, 304 MB). The ASSISTANT role was empty (stock config_defaultAssistant = Google is blank here too).
+  Holding Home never reaches it: PhoneWindowManager only uses the Circle to Search route when InputRune.PWM_SUPPORT_SEARCLE is true; it is false here.
